@@ -1,0 +1,253 @@
+%Đây là template dùng cho đề cương đề tài tốt nghiệp
+%Khoa Công nghệ Thông tin
+%Trường Đại học Khoa học Tự nhiên, ĐHQG-HCM
+
+%Liên hệ về mẫu LaTEX này: Thầy Bùi Huy Thông (bhthong@fit.hcmus.edu.vn)
+
+\documentclass{article}[14pt]
+\usepackage[utf8]{vietnam}
+\usepackage{enumerate}
+\usepackage{enumitem}
+\usepackage{multicol}
+\usepackage{listings}
+\usepackage[left=2cm,right=2cm,top=2.5cm,bottom=2.5cm]{geometry}
+\usepackage{verbatim}
+\usepackage{graphicx}
+\usepackage{url}
+\usepackage{fancyhdr}
+\usepackage{fancybox,framed}
+\linespread{1.3}
+\usepackage{lastpage}
+\usepackage{floatrow}
+\usepackage{floatrow}
+\pagenumbering{arabic}
+%\pagestyle{fancy}
+\newfloatcommand{capbtabbox}{table}[][\FBwidth]
+
+\usepackage{blindtext}
+\usepackage{titlesec}
+\usepackage[nottoc]{tocbibind}
+
+\titleformat*{\section}{\LARGE\bfseries}
+\titleformat*{\subsection}{\Large\bfseries}
+\titleformat*{\subsubsection}{\large\bfseries}
+%\addbibresource{ref.bib}
+
+
+\begin{document}
+    \begin{figure}[h]
+        \begin{floatrow}
+        \ffigbox{\includegraphics[scale = .4]{logo.png}}  
+        {%
+    
+        }
+        \capbtabbox{
+            \begin{tabular}{l}
+            \multicolumn{1}{c}{\textbf{\begin{tabular}[c]{@{}c@{}}TRƯỜNG ĐẠI HỌC KHOA HỌC TỰ NHIÊN\\KHOA CÔNG NGHỆ THÔNG TIN\end{tabular}}} \\ \\ \\
+            \end{tabular}
+        }
+        {%
+    
+        }
+        \end{floatrow}
+    \end{figure}
+    
+    \begin{center}
+        
+        %Xác định loại đề tài tốt nghiệp tương ứng: Khóa luận, Thực tập, Đồ án
+        \textbf{\Large ĐỀ CƯƠNG KHOÁ LUẬN TỐT NGHIỆP} \\ 
+    \end{center}
+    
+    %\vspace{.5cm}
+    
+    \begin{center}
+    %Tên đề tài phải VIẾT HOA
+        
+        \textbf{\huge PHÁT TRIỂN MÔ HÌNH PHÂN LỚP BÁN GIÁM SÁT TIN CẬY TRÊN ẢNH X-QUANG XƯƠNG VỚI TẬP MẪU HỌC CÓ NHÃN HẠN CHẾ DỰA TRÊN TTNT BẤT ĐỊNH} 
+        \\
+        
+    %Tên đề tài bằng tiếng Anh (nếu có)
+    \vspace{.5cm}
+        \textit{\textbf{\Large (Development of a Trustworthy Semi-Supervised Classification Model for Bone X-ray Images with Limited Labeled Data Using Uncertainty-Aware Artificial Intelligence)}}
+    \end{center}
+    
+    \vspace{.5cm}
+    
+    \Large
+    \section{THÔNG TIN CHUNG}
+    \begin{itemize}[label = {}]
+        
+        \item \textbf{Người hướng dẫn:} 
+        %Thể hiện dạng: <Chức danh> <Họ và tên> (<Đơn vị công tác>)
+        \begin{itemize}
+            \item  PGS.TS Lý Quốc Ngọc (Khoa Công nghệ Thông tin)
+        \end{itemize}{}
+    
+        
+        \item \textbf{[Nhóm] Sinh viên thực hiện:}
+        
+        %Thể hiện dạng: <Họ và tên sinh viên> (MSSV: )
+        \begin{enumerate}
+        
+            \item Lê Anh Đức (MSSV: 23120236) 
+            \item Đặng Nguyễn Thái Đạt (MSSV: 23120227)
+        \end{enumerate}
+
+       %Chọn loại thích hợp
+        \item \textbf{Loại đề tài:} [Nghiên cứu]
+        
+        \item \textbf{Thời gian thực hiện:} Từ \textit{1/2027} đến \textit{08/2027}
+        
+        
+    \end{itemize}
+    
+    \pagebreak 
+    
+    \section{NỘI DUNG THỰC HIỆN}
+    {
+
+    %Mỗi mục dưới đây phải viết ít nhất là 5 câu mô tả/giới thiệu.
+    
+    \subsection{Giới thiệu về đề tài}
+    \textbf{Vấn đề: }Trong lĩnh vực chẩn đoán hình ảnh, ảnh X-quang xương được sử dụng rộng rãi để hỗ trợ phát hiện các tổn thương và các bệnh lý liên quan đến hệ xương. Tuy nhiên, việc xây dựng các mô hình phân lớp tự động có độ chính xác cao đòi hỏi một lượng lớn dữ liệu được gán nhãn bởi các bác sĩ chuyên môn. Quá trình gán nhãn ảnh y khoa thường tốn nhiều thời gian, chi phí và nguồn nhân lực, dẫn đến tình trạng dữ liệu có nhãn hạn chế trong khi dữ liệu chưa gán nhãn lại rất phong phú.
+    \vspace{0.5cm}
+    \\
+    \textbf{Ý tưởng giải quyết: }Đề tài hướng đến xây dựng một mô hình phân lớp bán giám sát có khả năng tận dụng đồng thời dữ liệu có nhãn và dữ liệu chưa gán nhãn. Đồng thời, mô hình sẽ tích hợp cơ chế ước lượng độ bất định (Uncertainty Estimation) nhằm đánh giá mức độ tin cậy của các dự đoán, từ đó lựa chọn hoặc gán trọng số phù hợp cho các pseudo-label trong quá trình huấn luyện.
+    \vspace{0.5cm}
+    \\
+    \textbf{Phương pháp giải quyết: }\\
+    Đề tài dự kiến thực hiện các nội dung sau:
+    \begin{itemize}
+        \item Nghiên cứu các phương pháp phân lớp bán giám sát hiện đại.
+        \item Nghiên cứu các phương pháp ước lượng bất định trong học sâu.
+        \item Thiết kế mô hình phân lớp bán giám sát có tích hợp cơ chế đánh giá độ tin cậy của pseudo-label.
+        \item Huấn luyện và đánh giá mô hình trên tập dữ liệu ảnh X-quang xương.
+        \item So sánh kết quả với một số phương pháp bán giám sát phổ biến.
+    \end{itemize}
+    \textbf{Ý nghĩa thực tiễn: }
+    Đề tài góp phần nâng cao hiệu quả khai thác nguồn dữ liệu ảnh X-quang chưa được gán nhãn, giảm sự phụ thuộc vào dữ liệu có nhãn vốn rất tốn kém trong lĩnh vực y tế. Việc kết hợp cơ chế ước lượng bất định giúp tăng độ tin cậy của mô hình, hỗ trợ phát triển các hệ thống hỗ trợ chẩn đoán có tính an toàn và khả năng ứng dụng thực tế cao.
+    %\textbf{Ghi chú:} Cần đăng ký tài khoản trên Overleaf\footnote{https://www.overleaf.com} và đọc cách sử dụng LaTeX tại hướng dẫn này \footnote{https://www.overleaf.com/learn/latex/Learn\_LaTeX\_in\_30\_minutes}% \cite{overleaf}.
+    
+    \subsection{Mục tiêu đề tài}
+    
+    %Phần này mô tả về động lực để giải quyết vấn đề. 
+    \textbf{Tại sao cần thực hiện đề tài này?}\\
+    Các phương pháp học sâu hiện nay đạt hiệu quả cao khi được huấn luyện trên các tập dữ liệu lớn đã được gán nhãn. Tuy nhiên, trong lĩnh vực ảnh y khoa, đặc biệt là ảnh X-quang xương, việc xây dựng tập dữ liệu có nhãn gặp nhiều khó khăn do yêu cầu chuyên môn cao và chi phí gán nhãn lớn. Trong khi đó, lượng dữ liệu chưa gán nhãn được lưu trữ tại các cơ sở y tế rất lớn nhưng chưa được khai thác hiệu quả.\\
+    Học bán giám sát là một hướng tiếp cận phù hợp nhằm tận dụng nguồn dữ liệu chưa gán nhãn. Tuy nhiên, chất lượng của pseudo-label ảnh hưởng trực tiếp đến hiệu quả của mô hình. Vì vậy, việc nghiên cứu các phương pháp đánh giá độ tin cậy của pseudo-label bằng Uncertainty Estimation là cần thiết để nâng cao hiệu quả và tính ổn định của mô hình.
+    \vspace{0.5cm}
+    \\
+    \textbf{Đề tài mang lại được điều gì?}\\
+    Đề tài hướng đến việc xây dựng một mô hình phân lớp bán giám sát có khả năng tận dụng hiệu quả dữ liệu chưa gán nhãn, đồng thời giảm ảnh hưởng của các pseudo-label không chính xác thông qua cơ chế đánh giá độ bất định. Mô hình kỳ vọng đạt hiệu quả phân loại cao hơn so với các phương pháp bán giám sát truyền thống trong điều kiện dữ liệu có nhãn hạn chế.\\
+    Ngoài ra, đề tài cũng xây dựng quy trình thực nghiệm phục vụ việc đánh giá và so sánh các phương pháp Semi-supervised Learning kết hợp với Uncertainty Estimation trên bài toán phân lớp ảnh X-quang xương.
+    \vspace{0.5cm}
+    \\
+    \textbf{Ảnh hưởng và ý nghĩa của kết quả:\\}
+    Về mặt ứng dụng, đề tài góp phần giảm sự phụ thuộc vào dữ liệu được gán nhãn thủ công, từ đó giảm chi phí xây dựng các hệ thống hỗ trợ chẩn đoán bằng trí tuệ nhân tạo. Việc nâng cao độ tin cậy của quá trình học từ dữ liệu chưa gán nhãn cũng giúp tăng khả năng ứng dụng của mô hình trong các bài toán phân tích ảnh y khoa.
+    \\
+    Về mặt nghiên cứu, kết quả của đề tài góp phần làm rõ hiệu quả của việc kết hợp giữa Semi-supervised Learning và Uncertainty Estimation trong bài toán phân lớp ảnh y khoa. Các kết quả đạt được có thể là cơ sở để phát triển các nghiên cứu tiếp theo về học bán giám sát tin cậy trên các loại dữ liệu y khoa khác.
+    \subsection{Phạm vi của đề tài}
+
+    \textbf{Nội dung nghiên cứu chính:}
+    \begin{itemize}
+        \item Khảo sát các phương pháp Semi-supervised Learning cho bài toán phân lớp ảnh.
+        \item Khảo sát các phương pháp Uncertainty Estimation trong học sâu.
+        \item Xây dựng mô hình phân lớp bán giám sát có tích hợp cơ chế đánh giá độ tin cậy của pseudo-label.
+        \item Thực nghiệm và đánh giá hiệu quả mô hình.
+    \end{itemize}
+    \textbf{Đối tượng nghiên cứu: }
+    \begin{itemize}
+        \item Ảnh X-quang xương.
+        \item Các phương pháp Semi-supervised Learning.
+        \item Các phương pháp Uncertainty Estimation.
+        \item Các mô hình học sâu phục vụ phân lớp ảnh.
+    \end{itemize}
+    \textbf{Tập dữ liệu:} Đề tài sử dụng tập dữ liệu ảnh X-quang xương do giảng viên hướng dẫn cung cấp hoặc các tập dữ liệu công khai phù hợp với bài toán nghiên cứu. Dữ liệu bao gồm cả ảnh có nhãn và ảnh chưa gán nhãn để phục vụ quá trình huấn luyện và đánh giá mô hình.
+    \vspace{0.25cm}
+    \\
+    \textbf{Giới hạn và ràng buộc:}
+    \begin{itemize}
+        \item Chỉ nghiên cứu bài toán phân lớp ảnh X-quang xương.
+        \item Không nghiên cứu bài toán phát hiện hoặc phân đoạn tổn thương.
+        \item Chỉ tập trung vào học bán giám sát với dữ liệu có nhãn hạn chế.
+        \item Không nghiên cứu các phương pháp học tự giám sát hoặc học tăng cường.
+    \end{itemize}
+    \subsection{Cách tiếp cận dự kiến}
+    
+    %Có thể bổ sung hình ảnh vào để làm rõ phương pháp hoặc cách tiếp cận dự kiến.
+    \textbf{Nghiên cứu liên quan:}
+    \\
+    \hspace*{0.25cm}
+    Trong học bán giám sát, các phương pháp tiêu biểu như Mean Teacher\cite{2017-MeanTeacher}, MixMatch\cite{2019-MixMatch}, FixMatch\cite{2020-FixMatch}, FlexMatch\cite{2021-FlexMatch}, FreeMatch\cite{2023-FreeMatch} và SoftMatch\cite{2023-SoftMatch} đã chứng minh khả năng khai thác hiệu quả lượng lớn dữ liệu chưa gán nhãn thông qua cơ chế pseudo-label và consistency regularization.
+    \vspace{0.25cm}
+    \\ 
+    \hspace*{0.25cm}Tuy nhiên, một hạn chế chung của các phương pháp trên là giả định rằng các pseudo-label có độ tin cậy cao luôn chính xác. Trong thực tế, khi số lượng dữ liệu có nhãn rất ít hoặc dữ liệu có sự mất cân bằng giữa các lớp, mô hình dễ sinh ra các pseudo-label sai, dẫn đến hiện tượng confirmation bias, làm giảm khả năng hội tụ và ảnh hưởng đến hiệu quả phân lớp\cite{2020-FixMatch, 2023-FreeMatch, 2022-SurveySSLMedical}.
+    \vspace{0.25cm}
+    \\ 
+    \hspace*{0.25cm}Để khắc phục vấn đề này, nhiều nghiên cứu gần đây đã tích hợp Uncertainty Estimation vào quá trình học bán giám sát\cite{2025-UncertaintyCrossTraining, 2025-DualNetwork}. Thay vì chỉ dựa trên xác suất dự đoán (confidence), các phương pháp này sử dụng độ bất định của mô hình để đánh giá mức độ tin cậy của từng pseudo-label. Các pseudo-label có độ bất định cao sẽ bị loại bỏ hoặc được gán trọng số thấp hơn trong quá trình huấn luyện, giúp giảm ảnh hưởng của các nhãn giả không chính xác và nâng cao tính ổn định của mô hình. Xu hướng này hiện đang được nghiên cứu mạnh mẽ trong lĩnh vực phân tích ảnh y khoa và đã cho thấy nhiều kết quả khả quan.
+    \vspace{0.25cm}
+    \\
+    \textbf{Phương pháp và mô hình dự kiến:}\\
+    \hspace*{0.25cm}Đề tài dự kiến xây dựng một mô hình phân lớp bán giám sát tin cậy cho ảnh X-quang xương trong điều kiện dữ liệu có nhãn hạn chế. Mô hình sẽ sử dụng một phương pháp Semi-supervised Learning hiện đại (FixMatch\cite{2020-FixMatch}, FreeMatch\cite{2023-FreeMatch} hoặc SoftMatch\cite{2023-SoftMatch}) làm khung học cơ sở để tận dụng đồng thời dữ liệu có nhãn và dữ liệu chưa gán nhãn.
+    \vspace{0.25cm}
+    \\ 
+    \hspace*{0.25cm}Để nâng cao độ tin cậy của quá trình học, đề tài sẽ tích hợp cơ chế ước lượng độ bất định (dự kiến sẽ là MC Dropout\cite{2016-Dropout}) nhằm đánh giá mức độ tin cậy của các dự đoán trên dữ liệu chưa gán nhãn. Giá trị bất định sẽ được sử dụng để lựa chọn hoặc gán trọng số cho các pseudo-label trước khi đưa vào quá trình huấn luyện, từ đó hạn chế ảnh hưởng của các pseudo-label không chính xác và giảm hiện tượng confirmation bias.
+    \vspace{0.25cm}
+    \\ 
+    \textbf{Sự khác biệt:} Khác với các phương pháp Semi-supervised Learning truyền thống chủ yếu dựa trên confidence threshold để chọn pseudo-label, đề tài hướng đến việc xây dựng một mô hình phân lớp bán giám sát tin cậy thông qua việc khai thác thông tin về độ bất định của mô hình.
+    \subsection{Kết quả dự kiến của đề tài}
+        
+    \textbf{Số liệu định lượng:}
+    \begin{itemize}
+        \item Đánh giá hiệu quả của mô hình thông qua các chỉ số phổ biến trong bài toán phân lớp ảnh, bao gồm Accuracy, Precision, Recall và F1-score.
+        \item Đánh giá hiệu quả của cơ chế Uncertainty Estimation thông qua việc phân tích chất lượng pseudo-label, tỷ lệ pseudo-label được lựa chọn trong quá trình huấn luyện và ảnh hưởng của cơ chế đánh giá độ bất định đến hiệu quả phân loại của mô hình.
+    \end{itemize}
+    \textbf{Sản phẩm đầu ra:}
+    \begin{itemize}
+        \item Một mô hình phân lớp bán giám sát tin cậy cho ảnh X-quang xương có tích hợp cơ chế Uncertainty Estimation nhằm đánh giá độ tin cậy của pseudo-label.
+        \item Bộ mã nguồn phục vụ quá trình tiền xử lý dữ liệu, huấn luyện, đánh giá mô hình và tái lập kết quả thực nghiệm.
+        \item Kết quả thực nghiệm, bao gồm các bảng so sánh, biểu đồ đánh giá và phân tích hiệu quả của mô hình so với các phương pháp Semi-supervised Learning hiện có.
+        \item Báo cáo khóa luận trình bày đầy đủ cơ sở lý thuyết, phương pháp đề xuất, quy trình thực nghiệm và kết quả nghiên cứu.
+    \end{itemize}
+    \subsection{Kế hoạch thực hiện}
+         
+    \begin{tabular}{|p{2.5cm}|p{8cm}|p{2.5cm}|p{2.5cm}|}
+        \hline
+        Thời gian & Nội dung công việc  & SV 1 (Đức) & SV 2 (Đạt)\\
+        \hline
+        Tháng 01/2027 & Khảo sát tài liệu về Semi-supervised Learning, Uncertainty Estimation và Trustworthy AI; hoàn thiện đề cương khóa luận. & X & X\\
+        \hline
+        Tháng 02/2027 & Nghiên cứu tập dữ liệu ảnh X-quang xương; chuẩn bị môi trường thực nghiệm; khảo sát các mô hình nền. & X & X\\
+        \hline
+        Tháng 03/2027 & Xây dựng mô hình Semi-supervised Learning cơ sở (FixMatch/FreeMatch/SoftMatch); thiết lập quy trình huấn luyện và đánh giá. & X & X\\
+        \hline
+        Tháng 04/2027 & Nghiên cứu và tích hợp cơ chế Uncertainty Estimation vào mô hình; thiết kế chiến lược lựa chọn hoặc gán trọng số cho pseudo-label. & X & X\\
+        \hline
+        Tháng 05/2027 & Huấn luyện mô hình đề xuất; điều chỉnh siêu tham số; thực hiện các thí nghiệm ban đầu và đánh giá kết quả. & X & X\\
+        \hline
+        Tháng 06/2027 & Thực hiện các thí nghiệm mở rộng; so sánh với các phương pháp đối chứng; trực quan hóa và phân tích kết quả. & X & X\\
+        \hline
+        Tháng 07/2027 & Hoàn thiện khóa luận; viết các chương nội dung; chỉnh sửa theo góp ý của giảng viên hướng dẫn. & X & X\\
+        \hline
+        Tháng 08/2027 & Hoàn thiện khóa luận; chuẩn bị slide, báo cáo và bảo vệ khóa luận.  & X & X\\
+        \hline
+    \end{tabular}
+    
+    }
+    
+    \pagebreak 
+    %TÀI LIỆU TRÍCH DẪN
+    %Đây là ví dụ
+    \bibliographystyle{ieeetr}
+    \bibliography{proposal_references}
+    \nocite{*}
+
+    \begin{table}[h]
+    \centering
+        \begin{tabular}{p{7cm}p{7cm}}
+        \textbf{\begin{tabular}[c]{@{}c@{}}\\XÁC NHẬN\\CỦA NGƯỜI HƯỚNG DẪN\\ \textit{(Ký và ghi rõ họ tên)}\end{tabular}} & \textbf{\begin{tabular}[c]{@{}c@{}}\textit{TP. Hồ Chí Minh, ngày... tháng... năm...}\\NHÓM SINH VIÊN THỰC HIỆN\\\textit{(Ký và ghi rõ họ tên}) \end{tabular}}
+        \end{tabular}
+    \end{table}
+    
+\end{document}
+
+

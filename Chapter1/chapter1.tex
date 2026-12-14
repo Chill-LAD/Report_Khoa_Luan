@@ -1,0 +1,120 @@
+\chapter{Giới thiệu}
+\label{Chapter1}
+
+\section{Tính cấp thiết của đề tài}
+Trong lĩnh vực chẩn đoán hình ảnh, ảnh X-quang xương được sử dụng rộng rãi để hỗ trợ phát hiện các tổn thương và các bệnh lý liên quan đến hệ xương. Tuy nhiên, việc xây dựng các mô hình phân lớp tự động có độ chính xác cao đòi hỏi một lượng lớn dữ liệu được gán nhãn bởi các bác sĩ chuyên môn. Quá trình gán nhãn ảnh y khoa thường tốn nhiều thời gian, chi phí và nguồn nhân lực, dẫn đến tình trạng dữ liệu có nhãn hạn chế trong khi dữ liệu chưa gán nhãn lại rất phong phú.
+
+Học bán giám sát (semi-supervised learning) có thể tận dụng dữ liệu chưa gán nhãn để cải thiện hiệu quả học~\cite{2021-SurveyDeepSSL,2022-SurveySSLMedical}. Nhiều phương pháp hiện đại tạo pseudo-label từ dự đoán của mô hình hoặc áp dụng ràng buộc nhất quán giữa các phiên bản tăng cường của cùng một mẫu~\cite{2017-MeanTeacher,2020-FixMatch,2023-FreeMatch}. Nếu mô hình tự tin sai, các pseudo-label sai có thể được đưa ngược vào quá trình huấn luyện và khuếch đại lỗi theo thời gian (confirmation bias).
+
+Trong bài toán y tế, chỉ đạt độ chính xác cao là chưa đủ. Hệ thống cần quan tâm đến độ tin cậy của dự đoán, đặc biệt đối với các mẫu khó, ngoài phân phối hoặc chưa được mô hình học tốt. Độ tự tin (confidence) của Softmax không luôn phản ánh đúng mức độ tin cậy thực tế vì mạng nơ-ron sâu thường hiệu chỉnh kém~\cite{2017-Calibration}. Nói cách khác, confidence đơn thuần là một cơ chế quality control yếu cho pseudo-label. Việc ước lượng độ bất định (uncertainty estimation) cung cấp thêm thông tin về mức độ tin cậy của dự đoán, từ đó hỗ trợ lựa chọn hoặc gán trọng số cho dữ liệu chưa gán nhãn trong học bán giám sát, đồng thời hỗ trợ từ chối (reject) các dự đoán quá bất định ở giai đoạn suy luận~\cite{2016-Dropout,2021-UPS,2022-SurveyUncertainty}.
+
+Vì vậy, đề tài hướng tới việc kết hợp học bán giám sát với cơ chế ước lượng độ bất định và xác minh ngoài bằng bộ mã hóa ảnh-văn bản y khoa đóng băng, nhằm xây dựng mô hình phân lớp có khả năng tận dụng dữ liệu chưa gán nhãn, kiểm soát ảnh hưởng của các dự đoán không đáng tin cậy, và đưa ra Class-ID kèm U-score tin cậy hơn trên ảnh X-quang xương trong điều kiện mẫu có nhãn hạn chế.
+
+\section{Mục tiêu của đề tài}
+\subsection{Mục tiêu tổng quát}
+Phát triển mô hình phân lớp bán giám sát tin cậy trên ảnh X-quang xương, xây dựng bộ phân lớp và khai thác đồng thời độ bất định của mô hình cùng xác minh MedSigLIP trong quá trình học, nhằm tận dụng hiệu quả dữ liệu chưa gán nhãn đồng thời nâng cao độ tin cậy của kết quả phân lớp (Class-ID và U-score).
+
+\subsection{Mục tiêu cụ thể}
+Để đạt được mục tiêu tổng quát, đề tài tập trung vào các mục tiêu cụ thể sau:
+\begin{itemize}
+    \item Nghiên cứu các phương pháp phân lớp ảnh dựa trên học sâu và xây dựng mô hình phân lớp phù hợp với ảnh X-quang xương.
+    \item Nghiên cứu các phương pháp học bán giám sát nhằm khai thác dữ liệu chưa gán nhãn trong các chế độ few-shot với tỷ lệ nhãn hạn chế (ví dụ $10\%$, $20\%$, $50\%$).
+    \item Nghiên cứu phương pháp ước lượng độ bất định nhằm đánh giá mức độ tin cậy của dự đoán do mô hình đưa ra.
+    \item Xây dựng cơ chế sinh pseudo-label đa góc nhìn ngẫu nhiên (nhiều view stochastic), hợp nhất ứng viên nhãn, rồi quality control bằng Uncertainty AI kết hợp xác minh bằng bộ mã hóa ảnh-văn bản y khoa đóng băng (MedSigLIP).
+    \item Xây dựng quy trình suy luận có reject khi độ bất định cao, phục vụ xử lý mẫu không đáng tin hoặc ngoài phân phối, đồng thời báo cáo Class-ID cùng U-score.
+    \item Xây dựng quy trình đánh giá gồm zero-shot (MedSigLIP làm mốc tham chiếu), few-shot bán giám sát và phân tích OOD hoặc multi-label khi taxonomy dữ liệu cho phép.
+    \item Đánh giá hiệu quả của phương pháp đề xuất thông qua các chỉ số về hiệu năng phân lớp, chất lượng pseudo-label, độ tin cậy và tỷ lệ reject, đồng thời so sánh với các baseline bán giám sát và zero-shot phù hợp.
+\end{itemize}
+
+\section{Đối tượng và phạm vi nghiên cứu}
+\subsection{Đối tượng nghiên cứu}
+Đề tài tập trung nghiên cứu phương pháp học bán giám sát nhằm khai thác đồng thời dữ liệu có nhãn và dữ liệu chưa gán nhãn, kết hợp với các phương pháp ước lượng độ bất định để đánh giá mức độ tin cậy của dự đoán.
+
+Cụ thể, đối tượng nghiên cứu bao gồm:
+\begin{itemize}
+    \item Các mô hình học sâu cho bài toán phân lớp ảnh X-quang xương.
+    \item Các phương pháp học bán giám sát nhằm sử dụng dữ liệu chưa gán nhãn, gồm sinh pseudo-label đa view và hợp nhất ứng viên.
+    \item Các phương pháp ước lượng và biểu diễn độ bất định trong dự đoán của mô hình.
+    \item Cơ chế dual gate: quality control bằng Uncertainty AI kết hợp xác minh bằng bộ mã hóa ảnh-văn bản y khoa đóng băng (MedSigLIP).
+    \item Các phương pháp và tiêu chí đánh giá hiệu năng phân lớp, độ tin cậy, zero-shot / few-shot và hành vi OOD hoặc reject.
+\end{itemize}
+
+\subsection{Phạm vi nghiên cứu}
+Đề tài được giới hạn trong phạm vi sau:
+\begin{itemize}
+    \item Dữ liệu: hai bộ ảnh X-quang xương công khai \textbf{BTXRD}~\cite{2024-BTXRD} (phân lớp u xương) và \textbf{FracAtlas}~\cite{2023-FracAtlas} (phân lớp gãy xương); huấn luyện dưới các chế độ nhãn hạn chế kiểu few-shot (ví dụ $10\%$, $20\%$, $50\%$ mẫu có nhãn). Chi tiết số lượng mẫu và chia tập để Chương~4.
+    \item Bài toán: phân lớp đóng trên $C$ lớp theo taxonomy của từng bộ (BTXRD: đa lớp u/bình thường; FracAtlas: gãy / không gãy ở mức nhãn toàn ảnh). Không đi sâu vào phát hiện đối tượng, phân đoạn ảnh hoặc tái tạo ảnh dù cả hai bộ có mask/box. Multi-label được xem xét khi taxonomy hỗ trợ, còn lại để mở rộng.
+    \item Phương pháp học: học bán giám sát (không phải học giám sát đầy đủ), trong đó dữ liệu chưa gán nhãn được khai thác qua pseudo-label đa view, hợp nhất, rồi kiểm soát bằng Uncertainty AI và xác minh MedSigLIP.
+    \item Mô hình phân lớp: xây dựng trên kiến trúc CNN phù hợp. MedSigLIP chỉ đóng vai trò bộ xác minh đóng băng (frozen verifier).
+    \item Độ bất định: ước lượng và dùng độ bất định để quality control pseudo-label trong huấn luyện và hỗ trợ quy tắc reject ở suy luận.
+    \item Suy luận tin cậy: đầu Softmax vẫn là $C$ lớp; hệ thống xuất Class-ID cùng U-score; khi $u(x)$ vượt ngưỡng, trả về reject (quyết định thứ $C{+}1$). Reject là quy tắc suy luận, không phải lớp Softmax được huấn luyện thêm trong thiết kế mặc định.
+    \item Đánh giá: zero-shot MedSigLIP làm mốc tham chiếu; few-shot SSL ở các tỷ lệ nhãn đã nêu; hiệu năng phân lớp, chất lượng pseudo-label, hành vi bất định, tỷ lệ reject và OOD khi giao thức cho phép.
+    \item Ứng dụng: kết quả mang tính hỗ trợ tham khảo; không thay thế quyết định chẩn đoán của chuyên gia y tế.
+\end{itemize}
+
+\section{Phát biểu bài toán}
+Hệ thống sử dụng ảnh X-quang xương từ BTXRD và FracAtlas (đã gán nhãn và chưa gán nhãn theo giao thức few-shot) để huấn luyện mô hình phân lớp. Trong huấn luyện, pseudo-label trên $D_U$ được sinh từ nhiều view stochastic, hợp nhất, rồi đi qua dual gate (Uncertainty AI và MedSigLIP đóng băng) trước khi đóng góp vào mất mát không giám sát. Ở suy luận, hệ thống xuất Class-ID cùng U-score và có thể reject khi độ bất định cao.
+\subsection{Đầu vào (input)}
+Tập dữ liệu có nhãn:
+
+$$\mathcal{D}_L=\{(x_i,y_i)\}_{i=1}^{N_L}$$
+
+Tập dữ liệu chưa gán nhãn:
+
+$$\mathcal{D}_U=\{x_j\}_{j=1}^{N_U}$$
+
+Trong đó:
+\begin{itemize}
+    \item $x_i, x_j$: ảnh X-quang xương. 
+    \item $y_i \in \{1,\ldots,C\}$: nhãn lớp của ảnh có nhãn.
+    \item $N_L, N_U$: số lượng mẫu có nhãn và chưa gán nhãn, với $N_U \gg N_L$
+    \item $C$: số lớp cần phân biệt.
+\end{itemize}
+\subsection{Đầu ra (output)}
+Sau quá trình huấn luyện, hệ thống tạo ra mô hình:
+
+$$f_\theta: x \longrightarrow (\hat{y}(x),\mathbf{p}(x),u(x))$$
+
+Trong đó: 
+\begin{itemize}
+    \item $\hat{y}(x)=\arg\max_{c}p_c(x)$: lớp được dự đoán.
+    \item $\mathbf{p}(x)=[p_1(x),\ldots,p_C(x)]$: vector xác suất dự đoán trên $C$ lớp.
+    \item $u(x)$: giá trị độ bất định của dự đoán.
+    \item $\theta$: tham số của mô hình sau huấn luyện.
+\end{itemize}
+
+\section{Đóng góp của khóa luận}
+\label{sec:contributions}
+Khóa luận hướng tới các đóng góp chính sau:
+
+\begin{enumerate}
+    \item \textbf{Khung phân lớp bán giám sát tin cậy cho ảnh X-quang xương.}
+    Xây dựng bộ phân lớp, tận dụng đồng thời tập mẫu có nhãn hạn chế và tập mẫu chưa gán nhãn trong các chế độ few-shot.
+
+    \item \textbf{Sinh pseudo-label đa view và hợp nhất ứng viên.}
+    Tạo nhiều ứng viên nhãn từ các góc nhìn stochastic của cùng mô hình học sinh ($N_1\!\to\!\mathrm{id}_1,\ldots,N_K\!\to\!\mathrm{id}_K$), rồi hợp nhất trước khi đưa vào mất mát không giám sát.
+
+    \item \textbf{Dual gate quality control: Uncertainty AI và MedSigLIP.}
+    Kết hợp ước lượng độ bất định để lọc hoặc gán trọng số pseudo-label với xác minh bằng MedSigLIP đóng băng (image-text similarity theo prompt lớp), nhằm giảm confirmation bias so với chỉ dùng Softmax confidence~\cite{2021-UPS,2025-MedSigLIP,2026-Overconfident}.
+
+    \item \textbf{Suy luận Class-ID kèm U-score và reject.}
+    Đưa quy tắc quyết định thứ $(C{+}1)$ dựa trên ngưỡng bất định ở suy luận, để hệ thống từ chối gán nhãn khi độ tin cậy không đủ thay vì ép mọi mẫu vào một trong $C$ lớp đã biết.
+
+    \item \textbf{Quy trình đánh giá zero-shot / few-shot / OOD có đối chứng.}
+    Thiết lập so sánh với baseline SSL phổ biến và zero-shot MedSigLIP, đồng thời phân tích chất lượng pseudo-label, hành vi bất định và tỷ lệ reject dưới các mức nhãn $10\%$, $20\%$, $50\%$.
+
+    \item \textbf{Bộ mã nguồn tái lập được.}
+    Cung cấp mã nguồn phục vụ tiền xử lý dữ liệu, huấn luyện, đánh giá và tái lập các cấu hình thực nghiệm chính của khóa luận.
+\end{enumerate}
+
+\section{Bố cục khóa luận}
+\label{sec:organization}
+Nội dung khóa luận được tổ chức thành các chương như sau:
+
+\begin{itemize}
+    \item \textbf{Chương~\ref{Chapter1} -- Giới thiệu:} trình bày tính cấp thiết, mục tiêu, đối tượng, phạm vi, đóng góp và bố cục của khóa luận.
+    \item \textbf{Chương~\ref{Chapter2} -- Các công trình liên quan:} khảo sát phân lớp ảnh y khoa, SSL không/có Uncertainty AI, bộ mã hóa ảnh-văn bản y khoa (MedSigLIP) như bộ xác minh ngoài, so sánh theo sinh nhãn giả và quality control, từ đó chỉ ra khoảng trống dual gate.
+    \item \textbf{Chương~\ref{Chapter3} -- Phương pháp đề xuất:} khung SSL tin cậy, sinh pseudo-label đa view, dual gate (Uncertainty AI + MedSigLIP), quy trình huấn luyện và suy luận Class-ID / U-score có reject.
+    \item \textbf{Chương~4 -- Thực nghiệm và kết quả:} dữ liệu BTXRD và FracAtlas, giao thức few-shot ($10\%/20\%/50\%$), zero-shot MedSigLIP, OOD, chỉ số đánh giá và phân tích kết quả.
+    \item \textbf{Chương~5 -- Kết luận và hướng phát triển:} tóm tắt kết quả đạt được, nêu hạn chế và định hướng nghiên cứu tiếp theo.
+\end{itemize}

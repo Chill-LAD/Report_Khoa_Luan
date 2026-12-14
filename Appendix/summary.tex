@@ -1,0 +1,6 @@
+\chapter*{Tóm tắt}
+\label{summary}
+
+Khóa luận phát triển mô hình phân lớp bán giám sát tin cậy trên ảnh X-quang xương từ hai bộ \textbf{BTXRD} và \textbf{FracAtlas} khi số mẫu có nhãn bị hạn chế. Image Encoder được xây dựng từ đầu trên kiến trúc CNN (ResNet-50 làm mặc định). Khung học bám FixMatch: tận dụng đồng thời tập có nhãn và tập chưa gán nhãn thông qua pseudo-label.
+
+Điểm khác biệt nằm ở quy trình kiểm soát nhãn giả. Với mỗi mẫu chưa nhãn, mô hình sinh nhiều ứng viên từ các view stochastic, hợp nhất bằng Fusion, rồi đưa qua dual gate gồm Uncertainty AI (MC Dropout) để quality control và MedSigLIP đóng băng để xác minh theo điểm tương đồng ảnh-văn bản. Ở suy luận, hệ thống xuất Class-ID kèm U-score và có thể reject khi độ bất định cao, thay vì ép mọi mẫu vào một trong $C$ lớp đã biết.

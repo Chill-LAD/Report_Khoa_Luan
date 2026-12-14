@@ -1,0 +1,361 @@
+\chapter{Phương pháp đề xuất}
+\label{Chapter3}
+
+\section{Giới thiệu chương}
+Chương này trình bày phương pháp đề xuất của khóa luận: một khung phân lớp bán giám sát tin cậy cho ảnh X-quang xương trong điều kiện mẫu có nhãn hạn chế. Xuất phát từ khoảng trống đã chỉ ra ở Chương~\ref{Chapter2}, phương pháp chọn: khung SSL \textbf{FixMatch}, backbone mặc định \textbf{ResNet-50} (EfficientNet-B0 làm đối chứng), và quality control pseudo-label bằng \textbf{MC Dropout}. Ở suy luận, hệ thống bổ sung quy tắc reject khi độ bất định cao để xử lý mẫu không đáng tin hoặc ngoài phân phối.
+
+Cụ thể, chương lần lượt: (i) nêu nguyên tắc thiết kế và tổng quan kiến trúc; (ii) mô tả tiền xử lý cùng tăng cường dữ liệu; (iii) mô hình nền ResNet-50; (iv) khung SSL FixMatch; (v) ước lượng bất định bằng Monte Carlo Dropout; (vi) chiến lược chọn hoặc gán trọng số pseudo-label; (vii) hàm mục tiêu và thuật toán huấn luyện; (vii) suy luận có reject cùng tiêu chí đánh giá dự kiến cho Chương~4.
+
+\section{Nguyên tắc thiết kế và tổng quan phương pháp}
+\subsection{Nguyên tắc thiết kế}
+Ba nguyên tắc chi phối toàn bộ thiết kế phương pháp:
+
+\begin{enumerate}
+    \item \textbf{Tận dụng $D_U$ nhưng không tin mù quáng vào pseudo-label.}
+    SSL hiện đại cho thấy dữ liệu chưa gán nhãn có thể bù đắp thiếu nhãn~\cite{2020-FixMatch,2023-FreeMatch}, song confirmation bias xuất hiện khi nhãn giả sai được tái đưa vào huấn luyện.
+
+    \item \textbf{Tách bạch confidence và uncertainty.}
+    Độ tự tin Softmax phản ánh xác suất điểm ước lượng; độ bất định phản ánh mức thiếu chắc chắn của phân phối dự đoán. Hai tín hiệu bổ sung cho nhau, đặc biệt khi mạng hiệu chỉnh kém~\cite{2017-Calibration,2021-UPS,2026-Overconfident}.
+
+    \item \textbf{Ưu tiên cơ chế triển khai được trong vòng lặp học.}
+    Module bất định phải gắn được vào quá trình SSL với chi phí chấp nhận được. Vì vậy khóa luận chọn Monte Carlo Dropout trên một mô hình duy nhất~\cite{2016-Dropout}, thay vì deep ensembles đắt đỏ~\cite{2017-DeepEnsembles}.
+\end{enumerate}
+
+\subsection{Ý tưởng trung tâm}
+Một mẫu chưa gán nhãn chỉ được dùng mạnh trong Unsupervised Loss khi vừa đủ tự tin vừa ít bất định. Cách làm này kế thừa tinh thần uncertainty-aware pseudo-label selection~\cite{2021-UPS,2024-UDTS} và gắn vào khung SSL FixMatch~\cite{2020-FixMatch}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[
+        width=0.75\textwidth,
+        keepaspectratio]{images/SoDoChuong3.pdf}
+    \caption{Tổng quan khung đề xuất (FixMatch + ResNet-50 + MC Dropout). $D_L$ đóng góp vào $L_s$; $D_U$ chỉ đóng góp mạnh vào $L_u^{ua}$ khi thỏa điều kiện độ tự tin và độ bất định. Ở suy luận, $u(x)$ còn dùng cho quy tắc reject.}
+    \label{fig:method-overview}
+\end{figure}
+
+Quy trình gồm năm khối chính: (1) tiền xử lý và tăng cường dữ liệu, (2) mô hình nền ResNet-50, (3) sinh pseudo-label theo FixMatch yếu/mạnh, (4) ước lượng bất định bằng MC Dropout (quality control), (5) lọc hoặc gán trọng số pseudo-label trước khi đưa vào Unsupervised Loss.
+
+\section{Phát biểu bài toán hình thức}
+\label{sec:formal-problem}
+Cho tập có nhãn $D_L=\{(x_i,y_i)\}_{i=1}^{N_L}$ và tập chưa gán nhãn $D_U=\{u_j\}_{j=1}^{N_U}$ với $N_U\gg N_L$. Mỗi nhãn $y_i$ thuộc không gian đóng $\{1,\ldots,C\}$, trong đó $C$ là số lớp đã biết của bài toán phân lớp ảnh X-quang xương (thường quanh mười lớp trên các taxonomy kiểu BTXRD). Mục tiêu huấn luyện là học tham số $\theta$ của bộ phân lớp $f_\theta$ sao cho tận dụng được $D_U$ nhưng hạn chế confirmation bias thông qua quality control bằng uncertainty.
+
+Sau huấn luyện, với ảnh kiểm tra $x$, hệ thống sinh
+\begin{equation}
+f_\theta(x)\longrightarrow \big(\hat{y}(x),\,\mathbf{p}(x),\,u(x)\big),
+\end{equation}
+với $\hat{y}(x)=\arg\max_c p_c(x)$, $\mathbf{p}(x)$ là phân phối Softmax trên $C$ lớp, và $u(x)$ là độ bất định ước lượng bằng MC Dropout. Quy tắc quyết định cuối cùng ở suy luận là
+\begin{equation}
+\label{eq:reject-rule}
+\hat{y}_{\mathrm{out}}(x)=
+\begin{cases}
+\mathrm{reject} & \text{nếu } u(x)>\eta_{\mathrm{ood}},\\
+\hat{y}(x) & \text{ngược lại}.
+\end{cases}
+\end{equation}
+Quyết định $\mathrm{reject}$ đóng vai trò lựa chọn thứ $(C{+}1)$ khi mẫu quá bất định hoặc có dấu hiệu ngoài phân phối. Đầu Softmax vẫn là $C$ lớp; reject là quy tắc suy luận, không phải lớp được huấn luyện như Softmax thứ $(C{+}1)$ trong thiết kế mặc định.
+
+\section{Tiền xử lý và tăng cường dữ liệu}
+\subsection{Tiền xử lý ảnh X-quang}
+Ảnh X-quang xương thường là ảnh xám, độ tương phản và độ phân giải phụ thuộc thiết bị cùng protocol chụp. Quy trình tiền xử lý giữ nguyên kích thước không gian gốc của ảnh và gồm:
+\begin{itemize}
+    \item Chuẩn hóa cường độ pixel theo thống kê tập huấn luyện hoặc theo thống kê ImageNet nếu dùng trọng số tiền huấn luyện.
+    \item Nhân bản kênh xám thành ba kênh khi backbone yêu cầu đầu vào RGB.
+\end{itemize}
+Các bước cụ thể sẽ được cố định theo bộ dữ liệu thực nghiệm ở Chương~4, nhằm bảo đảm mọi cấu hình đối chứng dùng chung một pipeline tiền xử lý. Vì đầu vào có thể khác nhau về chiều cao và chiều rộng, backbone dùng adaptive average pooling trước đầu phân lớp để sinh véctơ đặc trưng kích thước cố định.
+
+\subsection{Tăng cường yếu và mạnh}
+Tăng cường yếu $\alpha(\cdot)$ chỉ làm biến đổi nhẹ để giữ ngữ nghĩa ổn định khi sinh pseudo-label, ví dụ lật ngang, dịch chuyển nhỏ, điều chỉnh độ sáng/tương phản nhẹ. Tăng cường mạnh $\mathcal{A}(\cdot)$ tạo biến thể khó hơn để buộc mô hình học biểu diễn bền vững, ví dụ RandAugment, Cutout hoặc tập phép biến đổi tương đương trong FixMatch~\cite{2020-FixMatch}, với điều kiện các phép biến đổi không thay đổi kích thước không gian của ảnh.
+
+Việc tách yếu/mạnh là then chốt: nếu sinh nhãn giả trên ảnh đã bị biến dạng mạnh, chất lượng pseudo-label giảm; nếu học consistency trên ảnh gần như không đổi, tín hiệu chính quy hóa trở nên yếu.
+
+
+\section{Mô hình nền}
+\label{sec:backbone}
+Backbone mặc định của khóa luận là \textbf{ResNet-50}~\cite{2015-ResNet}, khởi tạo từ trọng số tiền huấn luyện ImageNet khi phù hợp với pipeline tiền xử lý. Lựa chọn này bám các kiến trúc CNN phổ biến trên ảnh X-quang trong khảo sát ở Chương~\ref{Chapter2}, cân bằng độ sâu, khả năng tối ưu và chi phí khi gắn MC Dropout vào vòng lặp SSL. Adaptive average pooling giúp ResNet-50 nhận ảnh ở kích thước không gian gốc mà vẫn sinh đặc trưng có chiều cố định cho đầu phân lớp. Cấu hình đối chứng / ablation dùng \textbf{EfficientNet-B0}~\cite{2019-EfficientNet} với cùng nguyên tắc. Các kiến trúc Transformer (ViT/Swin) được xem là hướng mở rộng ngoài phạm vi mặc định vì thường đòi hỏi patch hóa ở độ phân giải cố định hoặc dữ liệu lớn hơn trong chế độ nhãn hạn chế.
+
+Đặt $z = f_\theta^{\mathrm{enc}}(x)$ là đặc trưng encoder (ResNet-50) và
+\begin{equation}
+f_\theta(x) = W z + b
+\end{equation}
+là logit trước Softmax trên $C$ lớp. Với mẫu có nhãn $(x,y)$, Supervised Loss mặc định là cross-entropy:
+\begin{equation}
+L_s = \frac{1}{B_L}\sum_{i=1}^{B_L} \mathrm{CE}\big(f_\theta(x_i), y_i\big).
+\end{equation}
+Khi phân phối lớp mất cân bằng, $\mathrm{CE}$ có thể được thay bằng biến thể có trọng số theo lớp (ví dụ theo số mẫu hiệu dụng). Chi tiết cấu hình trọng số sẽ được cố định trong chương thực nghiệm. Để phục vụ MC Dropout, các lớp Dropout sẵn có (hoặc được chèn ở vị trí ổn định sau các khối Residual cuối) được giữ ở chế độ suy luận khi ước lượng bất định.
+
+\section{Khung học bán giám sát cơ sở}
+\subsection{Cơ chế yếu/mạnh kiểu FixMatch}
+Khung cơ sở mặc định bám theo FixMatch~\cite{2020-FixMatch}: pseudo-label được sinh từ tăng cường yếu, còn học nhất quán được thực hiện trên tăng cường mạnh. Với ngưỡng độ tự tin $\tau$, unsupervised loss cổ điển có dạng
+\begin{equation}
+L_u^{\mathrm{base}} = \frac{1}{B_U}\sum_{j=1}^{B_U}
+\mathbb{1}\big[\mathrm{conf}(u_j)\ge \tau\big]\,
+\mathrm{CE}\big(f_\theta(\mathcal{A}(u_j)), \hat{y}_j\big).
+\end{equation}
+Công thức trên chỉ dùng confidence. Phần còn lại của chương thay mặt nạ $\mathbb{1}[\mathrm{conf}\ge\tau]$ bằng trọng số $w(u)$ có kiểm soát bất định.
+
+\subsection{Baseline đối chứng}
+Ngoài FixMatch thuần (chỉ confidence), khóa luận dùng thêm hai baseline SSL mạnh để đối chứng:
+\begin{itemize}
+    \item \textbf{FreeMatch:} ngưỡng tự thích nghi theo tiến trình học và theo lớp~\cite{2023-FreeMatch}.
+    \item \textbf{SoftMatch:} trọng số mềm theo độ tin cậy~\cite{2023-SoftMatch}; dạng $g(\mathrm{conf})$ còn được tái sử dụng trong biến thể trọng số mềm của phương pháp đề xuất.
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\caption{Vai trò của các khung SSL trong phương pháp đề xuất}
+\label{tab:ssl-role}
+\footnotesize
+\begin{tabular}{|L{2.8cm}|L{4.2cm}|L{4.8cm}|}
+\hline
+\textbf{Khung} & \textbf{Vai trò trong khóa luận} & \textbf{Điểm gắn uncertainty} \\
+\hline
+FixMatch & \textbf{Nền mặc định} của phương pháp đề xuất; đồng thời là baseline chính & Thay mặt nạ confidence bằng $w(u)$ có MC Dropout \\
+\hline
+FreeMatch & Baseline đối chứng (ngưỡng thích nghi) & Không dùng trong cấu hình đề xuất mặc định \\
+\hline
+SoftMatch & Baseline đối chứng; cảm hứng cho $g(\mathrm{conf})$ & Nhân thêm $h(u)$ chỉ ở biến thể mềm của đề xuất \\
+\hline
+\end{tabular}
+\end{table}
+
+Cấu hình đề xuất mặc định lấy FixMatch làm xương sống, rồi thay quy tắc sử dụng pseudo-label bằng quy tắc có kiểm soát bất định ở Mục~\ref{sec:ua-pseudo}.
+
+\section{Ước lượng độ bất định bằng Monte Carlo Dropout}
+\label{sec:mc-dropout}
+\subsection{Động lực chọn MC Dropout}
+Trong chuỗi thiết kế của đề tài, MC Dropout đóng vai trò module \textbf{quality control}: bổ sung tín hiệu epistemic uncertainty cho việc lọc hoặc gán trọng số pseudo-label, thay vì chỉ dựa vào Softmax confidence. Epistemic uncertainty phản ánh vùng tri thức còn thiếu của mô hình, phù hợp để nhận diện pseudo-label tự tin nhưng không chắc. MC Dropout được chọn vì: (i) tái sử dụng một mạng ResNet-50 duy nhất, (ii) triển khai đơn giản bằng cách giữ Dropout khi suy luận, (iii) chi phí tỷ lệ với số lần lấy mẫu $T$ thay vì nhân số mô hình như ensembles~\cite{2016-Dropout,2017-DeepEnsembles}.
+
+\subsection{Công thức ước lượng}
+Với mẫu chưa gán nhãn $u$, giữ Dropout ở chế độ suy luận và lấy $T$ lần dự đoán độc lập trên ảnh tăng cường yếu:
+\begin{equation}
+p^{(t)} = \mathrm{softmax}\big(f_{\theta}^{(t)}(\alpha(u))\big),
+\qquad t=1,\dots,T,
+\end{equation}
+trong đó $f_{\theta}^{(t)}$ là lần suy luận thứ $t$ với mặt nạ Dropout ngẫu nhiên. Phân phối trung bình dự đoán là
+\begin{equation}
+\bar{p} = \frac{1}{T}\sum_{t=1}^{T} p^{(t)}.
+\end{equation}
+Độ bất định mặc định được đo bằng entropy của phân phối trung bình:
+\begin{equation}
+\label{eq:uncertainty-entropy}
+u(u) = H(\bar{p}) = -\sum_{c=1}^{C}\bar{p}_c \log \bar{p}_c.
+\end{equation}
+Ngoài entropy, khóa luận có thể khảo sát thêm phương sai predictive hoặc khoảng cách giữa các mẫu Monte Carlo như biến thể phân tích. Entropy được chọn mặc định vì diễn giải trực quan và đã được dùng hiệu quả trong lọc pseudo-label~\cite{2021-UPS,2024-UDTS}.
+
+\subsection{Chi phí và lịch lấy mẫu}
+Chi phí tính toán tăng tỷ lệ với $T$. Trong thực nghiệm, $T$ sẽ được chọn đủ lớn để ổn định ước lượng nhưng vẫn chấp nhận được trong vòng lặp huấn luyện, ví dụ $T\in\{5,10\}$. Để giảm tải, có thể:
+\begin{itemize}
+    \item chỉ ước lượng bất định mỗi $k$ iteration;
+    \item ước lượng trên một subset của batch chưa nhãn;
+    \item tái sử dụng $\bar{p}$ vừa để lấy $\hat{y}$ vừa để tính $u(u)$ khi cấu hình cho phép.
+\end{itemize}
+Các lựa chọn này sẽ được báo cáo rõ trong Chương~4 để bảo đảm tái lập.
+
+\section{Chiến lược khai thác uncertainty cho pseudo-label}
+\label{sec:ua-pseudo}
+\subsection{Lọc cứng theo confidence và uncertainty}
+Đặt ngưỡng độ tự tin $\tau$ và ngưỡng bất định $\eta$. Mặt nạ sử dụng mẫu chưa gán nhãn được định nghĩa:
+\begin{equation}
+\label{eq:hard-mask}
+m(u) = \mathbb{1}\big[\mathrm{conf}(u)\ge \tau\big]\cdot
+\mathbb{1}\big[u(u)\le \eta\big].
+\end{equation}
+Khi dùng lọc cứng, đặt $w(u)=m(u)$. Chỉ những mẫu vừa tự tin vừa ít bất định mới đóng góp vào Unsupervised Loss. Cách lọc này trực tiếp giảm nhóm dự đoán ``tự tin nhưng không chắc''.
+
+\subsection{Gán trọng số mềm}
+Để tránh mất quá nhiều mẫu ở giai đoạn đầu, khóa luận cũng xét trọng số mềm:
+\begin{equation}
+\label{eq:soft-weight}
+w(u) = g\big(\mathrm{conf}(u)\big)\cdot h\big(u(u)\big),
+\end{equation}
+trong đó $g(\cdot)$ tăng theo độ tự tin (có thể lấy cảm hứng từ SoftMatch) và $h(\cdot)$ giảm theo độ bất định, ví dụ
+\begin{equation}
+h\big(u(u)\big) = \exp\big(-\beta \cdot u(u)\big),
+\qquad \beta>0.
+\end{equation}
+Các trường hợp suy biến làm rõ quan hệ với baseline:
+\begin{itemize}
+    \item nếu $h\equiv 1$, công thức trở về baseline chỉ dùng confidence;
+    \item nếu $g$ và $h$ đều là hàm bước với ngưỡng $\tau$ và $\eta$, công thức trở về lọc cứng ở~\eqref{eq:hard-mask}.
+\end{itemize}
+
+\subsection{Ngưỡng bất định thích nghi theo tiến trình học}
+Vì bất định trung bình thường giảm dần theo thời gian huấn luyện~\cite{2024-UDTS}, ngưỡng $\eta$ có thể được cập nhật theo thống kê batch hoặc theo epoch. Một lựa chọn đơn giản là lấy phân vị $q$ của phân phối uncertainty trên tập chưa gán nhãn tại thời điểm hiện tại:
+\begin{equation}
+\eta_t = \mathrm{Quantile}_{q}\big(\{u(u): u\in \mathcal{B}_U^{(t)}\}\big).
+\end{equation}
+Chiến lược này giúp giai đoạn đầu không loại bỏ quá mức, đồng thời giai đoạn sau lọc chặt hơn khi mô hình đã ổn định hơn.
+
+\begin{table}[H]
+\centering
+\caption{So sánh các biến thể khai thác uncertainty cho pseudo-label}
+\label{tab:ua-variants}
+\footnotesize
+\begin{tabular}{|L{2.4cm}|L{3.4cm}|L{3.0cm}|L{3.0cm}|}
+\hline
+\textbf{Biến thể} & \textbf{Công thức trọng số} & \textbf{Ưu điểm} & \textbf{Hạn chế} \\
+\hline
+Lọc cứng & $w=m(u)$ như~\eqref{eq:hard-mask} & Dễ triển khai, loại mạnh mẫu không chắc & Có thể loại quá nhiều mẫu sớm \\
+\hline
+Trọng số mềm & $w=g(\mathrm{conf})\cdot h(u)$ & Giữ được nhiều mẫu hơn, giảm sốc huấn luyện & Cần chọn dạng $g,h$ và $\beta$ \\
+\hline
+$\eta$ thích nghi & $\eta_t$ theo phân vị/EMA & Khớp tiến trình học của mô hình & Thêm siêu tham số lịch cập nhật \\
+\hline
+\end{tabular}
+\end{table}
+
+Cấu hình đề xuất ưu tiên bắt đầu từ lọc cứng để dễ phân tích cơ chế, sau đó mở rộng sang trọng số mềm và $\eta$ thích nghi trong các thí nghiệm ablation.
+
+\section{Hàm mục tiêu tổng thể}
+Mất mát tổng của phương pháp đề xuất là
+\begin{equation}
+\label{eq:total-loss}
+L = L_s + \lambda_u L_u^{ua},
+\end{equation}
+với thành phần không giám sát có kiểm soát độ tin cậy
+\begin{equation}
+\label{eq:unsup-loss}
+L_u^{ua} = \frac{1}{B_U}\sum_{j=1}^{B_U}
+w(u_j)\,
+\mathrm{CE}\big(f_\theta(\mathcal{A}(u_j)), \hat{y}_j\big).
+\end{equation}
+Pseudo-label $\hat{y}_j$ được lấy từ tăng cường yếu; trọng số $w(u_j)$ được tính từ confidence và uncertainty như Mục~\ref{sec:ua-pseudo}. Hệ số $\lambda_u$ điều khiển mức đóng góp của tín hiệu chưa nhãn. Trong thực nghiệm, $\lambda_u$ có thể cố định hoặc tăng dần theo lịch warmup để tránh nhiễu ở giai đoạn đầu.
+
+Có thể viết tường minh quan hệ với FixMatch: nếu $w(u_j)=\mathbb{1}[\mathrm{conf}(u_j)\ge\tau]$, thì $L_u^{ua}$ trùng $L_u^{\mathrm{base}}$. Mọi cải tiến của khóa luận nằm ở cách định nghĩa $w(u)$.
+
+\section{Quy trình huấn luyện}
+\subsection{Thuật toán}
+Thuật toán~\ref{alg:train} tóm tắt một vòng lặp huấn luyện điển hình của cấu hình đề xuất.
+
+\begin{algorithm}[H]
+\caption{Huấn luyện SSL tin cậy với uncertainty-aware pseudo-label}
+\label{alg:train}
+\begin{algorithmic}[1]
+\State \textbf{Input:} $D_L$, $D_U$; khởi tạo $\theta$; số bước MC $T$; ngưỡng $\tau,\eta$; hệ số $\lambda_u,\beta$
+\State \textbf{Output:} tham số đã học $\theta$
+\For{each training iteration}
+    \State Lấy batch có nhãn $\{(x_i,y_i)\}_{i=1}^{B_L}$ và batch chưa nhãn $\{u_j\}_{j=1}^{B_U}$
+    \State $L_s \leftarrow \dfrac{1}{B_L}\sum_{i=1}^{B_L}\mathrm{CE}\big(f_\theta(x_i), y_i\big)$
+    \For{each $u_j$ in unlabeled batch}
+        \State $p_j \leftarrow \mathrm{softmax}\big(f_\theta(\alpha(u_j))\big)$ \Comment{suy luận xác định để lấy conf}
+        \State $\hat{y}_j \leftarrow \arg\max_c (p_j)_c$,\quad $\mathrm{conf}_j \leftarrow \max_c (p_j)_c$
+        \State Tính $\bar{p}_j$ bằng $T$ lần MC Dropout trên $\alpha(u_j)$
+        \State $u_j \leftarrow H(\bar{p}_j)$ theo~\eqref{eq:uncertainty-entropy}
+        \State Tính $w_j$ từ $(\mathrm{conf}_j, u_j)$ theo lọc cứng hoặc mềm
+    \EndFor
+    \State $L_u^{ua} \leftarrow \dfrac{1}{B_U}\sum_{j=1}^{B_U} w_j\,\mathrm{CE}\big(f_\theta(\mathcal{A}(u_j)), \hat{y}_j\big)$
+    \State $L \leftarrow L_s + \lambda_u L_u^{ua}$
+    \State Cập nhật $\theta$ bằng gradient của $L$
+    \State (Tùy chọn) cập nhật $\eta$ theo thống kê uncertainty của batch/epoch
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Chi tiết triển khai dự kiến}
+\begin{table}[H]
+\centering
+\caption{Các lựa chọn triển khai}
+\label{tab:impl-choices}
+\footnotesize
+\begin{tabular}{|L{3.2cm}|L{8.5cm}|}
+\hline
+\textbf{Thành phần} & \textbf{Lựa chọn} \\
+\hline
+Backbone mặc định & ResNet-50 (ImageNet pretrained khi phù hợp) \\
+\hline
+Backbone ablation & EfficientNet-B0 \\
+\hline
+Khung SSL mặc định & FixMatch (yếu/mạnh + quality control bằng $w(u)$) \\
+\hline
+Baseline SSL & FixMatch (confidence-only), FreeMatch, SoftMatch \\
+\hline
+Tối ưu hóa & AdamW hoặc SGD+momentum; weight decay; lịch học số cosine hoặc step decay \\
+\hline
+Batch & $B_L$ nhỏ hơn hoặc bằng $B_U$; tỷ lệ unlabeled/labeled theo FixMatch \\
+\hline
+Tiền xử lý không gian & Giữ kích thước gốc; adaptive average pooling trước đầu phân lớp \\
+\hline
+Tăng cường yếu & Flip ngang, shift nhẹ, chỉnh sáng/tương phản nhẹ (không đổi kích thước ảnh) \\
+\hline
+Tăng cường mạnh & RandAugment / Cutout tương đương FixMatch (không đổi kích thước ảnh) \\
+\hline
+MC Dropout & $T\in\{5,10\}$; Dropout ở các khối Residual phù hợp của ResNet-50 \\
+\hline
+Ngưỡng huấn luyện & $\tau$ cao (ví dụ quanh $0{,}95$); $\eta$ cố định hoặc theo phân vị \\
+\hline
+Ngưỡng suy luận & $\eta_{\mathrm{ood}}$ cho quy tắc reject~\eqref{eq:reject-rule} \\
+\hline
+Chế độ nhãn hạn chế & $1\%/5\%/10\%$ nhãn, hoặc tối đa $K$ mẫu/lớp \\
+\hline
+Warmup $\lambda_u$ & Có thể tăng dần $\lambda_u$ trong các epoch đầu \\
+\hline
+\end{tabular}
+\end{table}
+
+\section{Quy trình suy luận}
+\label{sec:inference}
+\subsection{Suy luận phân lớp chuẩn}
+Ở giai đoạn kiểm tra, mặc định dùng một lần suy luận xác định (Dropout tắt) để lấy nhãn ứng viên trên $C$ lớp:
+\begin{equation}
+\hat{y}(x) = \arg\max_{c} \mathrm{softmax}\big(f_\theta(x)\big)_c.
+\end{equation}
+
+\subsection{Reject khi bất định cao}
+Song song, khóa luận chạy MC Dropout trên mẫu kiểm tra để ước lượng $u(x)$ như Mục~\ref{sec:mc-dropout}. Quy tắc quyết định cuối cùng tuân theo~\eqref{eq:reject-rule}: nếu $u(x)>\eta_{\mathrm{ood}}$ thì trả về $\mathrm{reject}$ (không gán một trong $C$ lớp đã biết); ngược lại trả về $\hat{y}(x)$.
+
+Động lực của reject gắn trực tiếp với câu hỏi ``đã có khoảng $C$ lớp (ví dụ mười lớp), vậy mẫu thuộc lớp thứ $C{+}1$ hay ngoài phân phối thì xử lý thế nào?''. Thiết kế mặc định \emph{không} huấn luyện Softmax $(C{+}1)$ lớp; thay vào đó dùng ngưỡng bất định ở suy luận để từ chối các dự đoán không đáng tin. Ngưỡng $\eta_{\mathrm{ood}}$ sẽ được chọn trên tập validation (ví dụ theo phân vị uncertainty hoặc theo ràng buộc tỷ lệ reject chấp nhận được) và báo cáo rõ ở Chương~4.
+
+Các chỉ số phân tích dự kiến gồm:
+\begin{itemize}
+    \item tương quan giữa $u(x)$ và sai số dự đoán;
+    \item phân bố uncertainty của mẫu đúng so với mẫu sai;
+    \item tỷ lệ reject và độ chính xác trên tập được chấp nhận (accepted-set accuracy);
+    \item (tùy chọn) đánh giá trên tập OOD hold-out nếu giao thức dữ liệu cho phép;
+    \item (tùy chọn) ECE hoặc Brier score trên tập kiểm tra.
+\end{itemize}
+Điểm quan trọng về diễn giải lâm sàng: kết quả hệ thống mang tính hỗ trợ tham khảo cho đọc phim, không thay thế quyết định của bác sĩ chuyên khoa. Quyết định reject nên được hiểu là ``cần xem xét thêm / không đủ tin cậy'', chứ không phải chẩn đoán một bệnh mới.
+
+\section{Thiết kế đánh giá dự kiến}
+\subsection{Nhóm đối chứng}
+\begin{table}[H]
+\centering
+\caption{Các nhóm cấu hình đối chứng dự kiến}
+\label{tab:baselines}
+\footnotesize
+\begin{tabular}{|L{3.0cm}|L{4.0cm}|L{4.8cm}|}
+\hline
+\textbf{Nhóm} & \textbf{Cấu hình} & \textbf{Mục đích} \\
+\hline
+Supervised-only & ResNet-50 chỉ trên $D_L$ & Mốc dưới khi không dùng $D_U$ \\
+\hline
+SSL baseline & FixMatch / FreeMatch / SoftMatch (ResNet-50) & Đo lợi ích SSL chuẩn theo confidence \\
+\hline
+Đề xuất & FixMatch + MC Dropout $w(u)$ & Kiểm chứng quality control bằng uncertainty \\
+\hline
+Ablation & Bỏ $h(u)$; lọc cứng/mềm; $\eta$ cố định/thích nghi; EfficientNet-B0 & Tách bạch từng thành phần \\
+\hline
+Suy luận & Có/không áp dụng reject theo $\eta_{\mathrm{ood}}$ & Đo lợi ích của quyết định thứ $C{+}1$ \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Chỉ số đánh giá}
+Các chỉ số dự kiến gồm hai nhóm:
+
+\paragraph{Hiệu năng phân lớp.}
+Accuracy, Precision, Recall, F1-score (macro hoặc weighted tùy mức mất cân bằng). Khi dữ liệu lệch lớp mạnh, macro-F1 và các chỉ số theo lớp được ưu tiên bên cạnh Accuracy tổng thể.
+
+\paragraph{Phân tích độ tin cậy và chất lượng pseudo-label.}
+\begin{itemize}
+    \item tỷ lệ mẫu chưa nhãn được chọn hoặc tổng trọng số trung bình $\mathbb{E}[w(u)]$;
+    \item độ chính xác của pseudo-label trên phần $D_U$ có nhãn ẩn để đối chứng;
+    \item phân bố uncertainty theo nhóm dự đoán đúng/sai;
+    \item (tùy chọn) ECE hoặc Brier score trên tập kiểm tra.
+\end{itemize}
+
+Chi tiết giao thức chia dữ liệu, siêu tham số cuối cùng và bảng kết quả số sẽ được trình bày ở Chương~4.
+
+\section{Tóm tắt chương}
+Chương này đã hình thức hóa bài toán phân lớp bán giám sát với nhãn hạn chế trên ảnh X-quang xương và chọn: backbone \textbf{ResNet-50} (EfficientNet-B0 làm ablation), khung SSL \textbf{FixMatch}, quality control bằng \textbf{MC Dropout}, cùng cơ chế chọn hoặc gán trọng số pseudo-label theo cả confidence lẫn uncertainty. Hàm mục tiêu~\eqref{eq:total-loss} tổng hợp Supervised Loss với Unsupervised Loss có kiểm soát độ tin cậy; điểm khác biệt cốt lõi nằm ở định nghĩa $w(u)$. Ở suy luận, quy tắc reject~\eqref{eq:reject-rule} cung cấp quyết định thứ $(C{+}1)$ khi $u(x)$ vượt ngưỡng, thay vì ép mọi mẫu vào một trong $C$ lớp đã biết.
+
+Ba biến thể khai thác uncertainty (lọc cứng, trọng số mềm, ngưỡng thích nghi) được thiết kế để vừa triển khai được, vừa phục vụ ablation. Chương tiếp theo sẽ kiểm chứng phương pháp qua thực nghiệm, so sánh với các baseline ở Bảng~\ref{tab:baselines}, và phân tích hành vi tin cậy của pseudo-label cùng tỷ lệ reject dưới các mức nhãn hạn chế khác nhau.

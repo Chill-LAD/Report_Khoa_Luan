@@ -1,0 +1,284 @@
+\chapter{Các công trình liên quan}
+\label{Chapter2}
+
+\section{Giới thiệu chương}
+Chương này khảo sát các nhóm công trình liên quan trực tiếp đến đề tài: phân lớp ảnh y khoa bằng học sâu, học bán giám sát cho phân lớp ảnh, ước lượng độ bất định trong mạng nơ-ron sâu, và các hướng kết hợp học bán giám sát với thông tin bất định. Mục tiêu của chương là làm rõ nền tảng phương pháp, điểm mạnh và hạn chế của từng hướng, từ đó xác định khoảng trống nghiên cứu mà Chương~\ref{Chapter3} sẽ giải quyết.
+
+Chuỗi lập luận của đề tài có thể nhìn theo bốn khối:
+\begin{enumerate}
+    \item \textbf{Mô hình phân lớp mạnh:} ResNet, EfficientNet và các biến thể CNN/Transformer cung cấp năng lực biểu diễn cho ảnh X-quang.
+    \item \textbf{Học bán giám sát / sinh pseudo-label:} FixMatch, FreeMatch, SoftMatch và các phương pháp liên quan tận dụng $D_U$ khi nhãn hạn chế.
+    \item \textbf{Quality control cho pseudo-label:} đây là mắt xích then chốt. Nhiều phương pháp SSL chỉ kiểm soát bằng độ tự tin Softmax; khoảng trống nghiên cứu nằm ở việc bổ sung Uncertainty AI để lọc hoặc gán trọng số nhãn giả.
+    \item \textbf{Đầu ra tin cậy:} ngoài nhãn dự đoán, hệ thống cần báo độ bất định và có thể từ chối (reject) mẫu quá bất định hoặc ngoài phân phối, thay vì ép buộc vào một trong $C$ lớp đã biết.
+\end{enumerate}
+
+Hai trục khảo sát chính của chương là: (i)~SSL \emph{không} dùng Uncertainty AI, và (ii)~SSL \emph{có} dùng Uncertainty AI. Bảng tổng hợp theo tiêu chí sinh nhãn giả, quality control và việc dùng Uncertainty AI được trình bày trước khi rút khoảng trống nghiên cứu.
+
+\section{Phân lớp ảnh y khoa và ảnh X-quang bằng học sâu}
+\subsection{Kiến trúc học sâu cho phân lớp ảnh y khoa}
+Học sâu đã trở thành hướng tiếp cận chủ đạo trong phân lớp ảnh y khoa nhờ khả năng học biểu diễn từ dữ liệu thô. Các mạng tích chập sâu với kết nối tắt như ResNet~\cite{2015-ResNet} và DenseNet~\cite{2017-DenseNet} được sử dụng rộng rãi trên ảnh X-quang vì cân bằng tốt giữa độ sâu và khả năng tối ưu. CheXNet~\cite{2017-CheXNet} cho thấy DenseNet có thể đạt hiệu năng ngang bác sĩ trên một số tác vụ phát hiện bệnh lý phổi từ ảnh ngực. EfficientNet~\cite{2019-EfficientNet} tiếp tục cải thiện tỷ lệ hiệu năng trên chi phí tính toán bằng cách mở rộng đồng thời độ sâu, độ rộng và độ phân giải, phù hợp khi tài nguyên huấn luyện bị giới hạn.
+
+Gần đây, Vision Transformer (ViT)~\cite{2021-ViT} và các biến thể phân cấp như Swin Transformer~\cite{2021-Swin} mang lại khả năng mô hình hóa phụ thuộc tầm xa trên ảnh. Trong miền y khoa, các kiến trúc lai CNN/Transformer cũng được khảo sát để kết hợp đặc trưng cục bộ của CNN với khả năng chú ý toàn cục của Transformer. Với bài toán ảnh X-quang xương, việc chọn mô hình nền cần cân nhắc kích thước tập nhãn, độ phân giải ảnh và chi phí suy luận trong các chế độ học với nhãn hạn chế.
+
+\begin{table}[H]
+\centering
+\caption{So sánh một số kiến trúc phân lớp ảnh liên quan đến bài toán X-quang}
+\label{tab:backbone-compare}
+\footnotesize
+\begin{tabular}{|C{1.8cm}|C{0.9cm}|L{3.2cm}|L{3.0cm}|L{3.0cm}|}
+\hline
+\textbf{Phương pháp} & \textbf{Năm} & \textbf{Nguyên lý} & \textbf{Điểm mạnh} & \textbf{Hạn chế khi nhãn hạn chế} \\
+\hline
+ResNet~\cite{2015-ResNet} & 2016 & CNN với kết nối tắt & Dễ tối ưu, baseline vững & Dễ quá khớp nếu nhãn rất ít \\
+\hline
+DenseNet / CheXNet~\cite{2017-DenseNet,2017-CheXNet} & 2017 & Kết nối dày đặc giữa các lớp & Tái sử dụng đặc trưng tốt trên X-quang & Chi phí bộ nhớ cao khi sâu \\
+\hline
+EfficientNet~\cite{2019-EfficientNet} & 2019 & Compound scaling độ sâu/rộng/độ phân giải & Hiệu năng trên chi phí tốt & Vẫn cần đủ nhãn để tinh chỉnh ổn định \\
+\hline
+ViT~\cite{2021-ViT} & 2021 & Self-attention trên patch ảnh & Mô hình hóa phụ thuộc tầm xa & Thường đòi hỏi tiền huấn luyện hoặc nhiều dữ liệu \\
+\hline
+Swin~\cite{2021-Swin} & 2021 & Attention cửa sổ dịch chuyển phân cấp & Cân bằng cục bộ và toàn cục & Phức tạp hơn CNN cổ điển khi triển khai SSL \\
+\hline
+\end{tabular}
+\end{table}
+
+Bảng~\ref{tab:backbone-compare} cho thấy không có kiến trúc nào tự giải quyết được bài toán thiếu nhãn. Backbone mạnh chỉ cung cấp năng lực biểu diễn; trong chế độ nhãn hạn chế, hiệu năng vẫn phụ thuộc vào chiến lược học tận dụng dữ liệu chưa gán nhãn và vào cách kiểm soát tín hiệu học sinh ra từ chính mô hình.
+
+\subsection{Thách thức đặc thù khi nhãn hạn chế}
+Dù kiến trúc mạnh, hiệu năng phân lớp ảnh y khoa vẫn phụ thuộc mạnh vào chất lượng và số lượng nhãn. Gán nhãn ảnh X-quang đòi hỏi chuyên môn cao, chi phí lớn và thời gian dài, trong khi kho ảnh chưa gán nhãn tại các cơ sở y tế thường rất lớn~\cite{2022-SurveySSLMedical}. Ngoài ra, phân phối bệnh lý thường mất cân bằng: một số lớp phổ biến chiếm phần lớn mẫu, còn các lớp hiếm có rất ít ví dụ. Trong chế độ giám sát đầy đủ, mô hình dễ thiên lệch về lớp đa số; trong chế độ nhãn hạn chế, hiện tượng này càng rõ hơn vì tín hiệu giám sát cho lớp hiếm càng yếu.
+
+Các hạn chế trên đặt ra nhu cầu về phương pháp học có thể khai thác dữ liệu chưa gán nhãn, đồng thời kiểm soát chất lượng tín hiệu học sinh ra từ dự đoán của chính mô hình.
+
+\section{Học bán giám sát không dùng Uncertainty AI}
+\subsection{Bài toán và giả định}
+Học bán giám sát (semi-supervised learning, SSL) giả định tồn tại một tập có nhãn nhỏ $D_L$ và một tập chưa gán nhãn lớn $D_U$. Mục tiêu là học bộ phân lớp tận dụng cả hai nguồn dữ liệu để đạt hiệu năng tốt hơn so với chỉ học trên $D_L$~\cite{2021-SurveyDeepSSL}. Nhóm công trình trong mục này kiểm soát pseudo-label chủ yếu bằng độ tự tin hoặc ngưỡng suy ra từ confidence, chưa dùng trực tiếp ước lượng bất định epistemic. Hai nhóm ý tưởng then chốt thường xuyên xuất hiện trong SSL sâu hiện đại là:
+\begin{itemize}
+    \item \textbf{Pseudo-labeling:} dùng dự đoán đủ tin cậy trên mẫu chưa gán nhãn như nhãn giả để huấn luyện tiếp~\cite{2013-PseudoLabel}.
+    \item \textbf{Consistency regularization:} yêu cầu đầu ra của mô hình ổn định với nhiễu hoặc tăng cường dữ liệu khác nhau của cùng một mẫu~\cite{2017-MeanTeacher}.
+\end{itemize}
+
+\subsection{Từ Mean Teacher đến các phương pháp hiện đại}
+Mean Teacher~\cite{2017-MeanTeacher} duy trì một giáo viên bằng trung bình trượt theo trọng số của học sinh và buộc dự đoán của học sinh khớp với giáo viên trên dữ liệu chưa gán nhãn. MixMatch~\cite{2019-MixMatch} hợp nhất nhiều thành phần: làm sắc phân phối dự đoán, trộn mẫu theo MixUp và học nhất quán trên dữ liệu tăng cường.
+
+FixMatch~\cite{2020-FixMatch} đơn giản hóa quy trình bằng cơ chế yếu/mạnh: từ ảnh tăng cường yếu, mô hình tạo pseudo-label cứng nếu độ tự tin vượt ngưỡng cố định; sau đó học sinh được huấn luyện để khớp nhãn giả này trên phiên bản tăng cường mạnh của cùng ảnh. Theo báo cáo gốc, FixMatch đạt độ chính xác $94{,}93\%$ trên CIFAR-10 với $250$ nhãn và $88{,}61\%$ với chỉ $40$ nhãn~\cite{2020-FixMatch}. Nhờ sự đơn giản và hiệu quả, FixMatch trở thành khung đối chứng phổ biến trong SSL phân lớp.
+
+Các công trình sau FixMatch tập trung cải thiện chiến lược ngưỡng và cân bằng giữa số lượng và chất lượng pseudo-label:
+\begin{itemize}
+    \item FlexMatch~\cite{2021-FlexMatch} dùng curriculum pseudo-labeling với ngưỡng thích nghi theo từng lớp, giúp lớp khó được đưa vào học sớm hơn một cách có kiểm soát.
+    \item FreeMatch~\cite{2023-FreeMatch} đề xuất ngưỡng tự thích nghi theo tiến trình học và mức độ tin cậy toàn cục hoặc theo lớp. Theo báo cáo gốc, FreeMatch giảm lỗi tương đối $5{,}78\%$ so với FlexMatch trên CIFAR-10 với $1$ nhãn mỗi lớp~\cite{2023-FreeMatch}.
+    \item SoftMatch~\cite{2023-SoftMatch} chuyển từ lọc cứng sang gán trọng số mềm theo độ tin cậy, nhằm xử lý trade-off giữa số lượng và chất lượng mẫu chưa gán nhãn được sử dụng.
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\caption{So sánh các phương pháp SSL tiêu biểu theo nguyên lý, cơ chế, đóng góp và hạn chế}
+\label{tab:ssl-methods}
+\footnotesize
+\begin{tabular}{|C{1.7cm}|C{0.8cm}|L{2.4cm}|L{2.6cm}|L{2.4cm}|L{2.4cm}|}
+\hline
+\textbf{Phương pháp} & \textbf{Năm} & \textbf{Nguyên lý} & \textbf{Cơ chế dùng $D_U$} & \textbf{Đóng góp chính} & \textbf{Hạn chế} \\
+\hline
+Mean Teacher~\cite{2017-MeanTeacher} & 2017 & Consistency với giáo viên EMA & Khớp dự đoán học sinh và giáo viên & Ổn định mục tiêu consistency & Phụ thuộc chất lượng giáo viên ban đầu \\
+\hline
+MixMatch~\cite{2019-MixMatch} & 2019 & Hợp nhất nhiều thành phần SSL & Làm sắc dự đoán, MixUp, đa tăng cường & Khung tổng hợp mạnh & Phức tạp siêu tham số \\
+\hline
+FixMatch~\cite{2020-FixMatch} & 2020 & Pseudo-label + consistency yếu/mạnh & Ngưỡng confidence cố định cao & Đơn giản, hiệu quả cao trên benchmark & Giả định confidence cao là đủ tin cậy \\
+\hline
+FlexMatch~\cite{2021-FlexMatch} & 2021 & Curriculum theo lớp & Ngưỡng cục bộ theo độ khó lớp & Cải thiện lớp học chậm & Vẫn neo vào ngưỡng toàn cục định trước \\
+\hline
+FreeMatch~\cite{2023-FreeMatch} & 2023 & Ngưỡng tự thích nghi theo trạng thái học & SAT toàn cục/theo lớp + fairness & Tốt khi nhãn cực ít & Vẫn chủ yếu dựa tín hiệu confidence \\
+\hline
+SoftMatch~\cite{2023-SoftMatch} & 2023 & Cân bằng quantity/quality & Trọng số mềm theo confidence & Giảm loại bỏ nhãn giả đúng nhưng chưa chắc & Chưa dùng trực tiếp epistemic uncertainty \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Một số mốc hiệu năng SSL được báo cáo trên CIFAR-10 (theo bài gốc; không phải kết quả tự chạy lại)}
+\label{tab:ssl-perf}
+\footnotesize
+\begin{tabular}{|L{3.2cm}|L{4.2cm}|L{4.5cm}|}
+\hline
+\textbf{Phương pháp} & \textbf{Thiết lập nhãn} & \textbf{Hiệu năng báo cáo} \\
+\hline
+FixMatch~\cite{2020-FixMatch} & CIFAR-10, $250$ nhãn & Accuracy $94{,}93\%$ \\
+\hline
+FixMatch~\cite{2020-FixMatch} & CIFAR-10, $40$ nhãn & Accuracy $88{,}61\%$ \\
+\hline
+FreeMatch~\cite{2023-FreeMatch} & CIFAR-10, $1$ nhãn/lớp & Giảm lỗi $5{,}78\%$ so với FlexMatch \\
+\hline
+FreeMatch~\cite{2023-FreeMatch} & STL-10, $4$ nhãn/lớp & Giảm lỗi $13{,}59\%$ so với FlexMatch \\
+\hline
+\end{tabular}
+\end{table}
+
+Nhìn theo tiến trình ở Bảng~\ref{tab:ssl-methods} và~\ref{tab:ssl-perf}, SSL hiện đại đã chuyển từ consistency thuần túy sang kiểm soát pseudo-label ngày càng tinh vi. Dù vậy, trục điều khiển chính vẫn là confidence hoặc các biến thể ngưỡng/trọng số suy ra từ confidence. Khi mô hình hiệu chỉnh kém, nhóm dự đoán ``tự tin nhưng sai'' vẫn có thể lọt vào mất mát không giám sát và khuếch đại confirmation bias.
+
+\subsection{SSL trong phân lớp ảnh y khoa}
+Khảo sát của Solatidehkordi và Zualkernan~\cite{2022-SurveySSLMedical} cho thấy SSL ngày càng được áp dụng cho phân lớp ảnh y khoa nhằm giảm phụ thuộc vào nhãn chuyên gia. Trên ảnh X-quang ngực, các biến thể Mean Teacher kết hợp tự giám sát đã được dùng để cải thiện phân lớp khi nhãn khan hiếm~\cite{2021-SSLMeanTeacherCXR}.
+
+\begin{table}[H]
+\centering
+\caption{Đặc điểm SSL trong miền phân lớp ảnh y khoa so với SSL benchmark tự nhiên}
+\label{tab:ssl-medical}
+\footnotesize
+\begin{tabular}{|L{3.0cm}|L{4.0cm}|L{4.8cm}|}
+\hline
+\textbf{Tiêu chí} & \textbf{SSL trên ảnh tự nhiên} & \textbf{SSL trên ảnh y khoa} \\
+\hline
+Nguồn nhãn & Crowdsourcing hoặc nhãn tương đối rẻ & Chuyên gia lâm sàng, chi phí cao \\
+\hline
+Phân phối lớp & Có thể cân bằng hóa trong benchmark & Thường mất cân bằng, lớp bệnh hiếm \\
+\hline
+Nhiễu và lệch miền & Kiểm soát tốt hơn trong chuẩn hóa & Nhiễu thiết bị, protocol, quần thể bệnh nhân \\
+\hline
+Rủi ro pseudo-label sai & Ảnh hưởng chủ yếu đến metric & Có thể ảnh hưởng độ tin cậy hỗ trợ chẩn đoán \\
+\hline
+Giả định confidence & Thường được chấp nhận mặc định & Cần kiểm chứng thêm bằng tín hiệu tin cậy \\
+\hline
+\end{tabular}
+\end{table}
+
+Bảng~\ref{tab:ssl-medical} nhấn mạnh rằng chuyển SSL từ CIFAR/ImageNet sang ảnh y khoa không chỉ là đổi dataset. Trong thực tế lâm sàng, dữ liệu nhiễu, mất cân bằng lớp và lệch miền làm tăng nguy cơ sinh nhãn giả sai, đặc biệt ở giai đoạn đầu huấn luyện. Do đó, ngoài việc nâng accuracy, cần quan tâm đến cơ chế đánh giá độ tin cậy của pseudo-label.
+
+\section{Ước lượng độ bất định trong học sâu}
+\subsection{Phân loại độ bất định}
+Trong học sâu, độ bất định thường được chia thành hai nhóm chính~\cite{2022-SurveyUncertainty}:
+\begin{itemize}
+    \item \textbf{Aleatoric uncertainty:} bất định do nhiễu vốn có của dữ liệu hoặc quan sát, khó giảm bằng cách thêm dữ liệu cùng phân phối.
+    \item \textbf{Epistemic uncertainty:} bất định do thiếu tri thức của mô hình, có thể giảm khi có thêm dữ liệu hoặc cải thiện biểu diễn.
+\end{itemize}
+Với bài toán chọn pseudo-label, epistemic uncertainty đặc biệt hữu ích vì nó phản ánh vùng mà mô hình còn chưa chắc, ngay cả khi đầu ra Softmax có thể cho xác suất cao.
+
+\subsection{Monte Carlo Dropout và các hướng thay thế}
+Gal và Ghahramani~\cite{2016-Dropout} chỉ ra rằng Dropout khi được giữ ở chế độ suy luận có thể được diễn giải như xấp xỉ Bayesian. Bằng cách lấy mẫu $T$ lần suy luận ngẫu nhiên với Dropout bật, phân phối dự đoán xấp xỉ có thể dùng để tính trung bình dự đoán và các thước đo bất định như phương sai hoặc entropy của phân phối trung bình. Ưu điểm của Monte Carlo (MC) Dropout là dễ tích hợp vào kiến trúc sẵn có và chi phí triển khai thấp hơn nhiều so với suy luận Bayesian đầy đủ.
+
+Deep ensembles~\cite{2017-DeepEnsembles} thường cho ước lượng bất định mạnh nhưng đòi hỏi huấn luyện nhiều mô hình, tăng chi phí đáng kể. Temperature scaling và các kỹ thuật hiệu chỉnh xác suất~\cite{2017-Calibration} cải thiện mối liên hệ giữa confidence và độ đúng, nhưng bản thân chúng không mô hình hóa đầy đủ epistemic uncertainty trong quá trình chọn pseudo-label.
+
+\begin{table}[H]
+\centering
+\caption{So sánh các tín hiệu đánh giá độ tin cậy dự đoán trong ngữ cảnh SSL}
+\label{tab:uncertainty-methods}
+\footnotesize
+\begin{tabular}{|L{2.6cm}|L{3.0cm}|L{2.2cm}|L{2.6cm}|L{2.6cm}|}
+\hline
+\textbf{Phương pháp} & \textbf{Nguyên lý} & \textbf{Chi phí} & \textbf{Phù hợp vòng lặp SSL} & \textbf{Hạn chế} \\
+\hline
+Softmax confidence & Lấy $\max_c p(c\mid x)$ & Rất thấp & Dễ gắn vào FixMatch-style & Không phản ánh đủ calibration / epistemic uncertainty \\
+\hline
+Temperature scaling~\cite{2017-Calibration} & Hiệu chỉnh xác suất sau huấn luyện & Thấp & Hữu ích khi báo cáo xác suất & Ít dùng trực tiếp để lọc $D_U$ theo vòng lặp \\
+\hline
+MC Dropout~\cite{2016-Dropout} & Xấp xỉ Bayesian bằng nhiều lần suy luận Dropout & Trung bình (tỷ lệ $T$) & Tốt: tái sử dụng một mô hình & Cần chọn $T$ và vị trí Dropout phù hợp \\
+\hline
+Deep ensembles~\cite{2017-DeepEnsembles} & Trung bình nhiều mô hình độc lập & Cao & Chất lượng bất định cao nhưng tốn kém & Khó scale khi $D_U$ lớn và huấn luyện dài \\
+\hline
+\end{tabular}
+\end{table}
+
+Bảng~\ref{tab:uncertainty-methods} cho thấy Softmax confidence tiện dụng nhưng dễ tạo cảm giác chắc chắn giả. Deep ensembles mạnh về chất lượng ước lượng nhưng nặng về chi phí. MC Dropout nằm ở điểm cân bằng thực dụng cho vòng lặp SSL: đủ giàu thông tin hơn confidence thuần túy, đồng thời vẫn triển khai được trên một mô hình duy nhất.
+
+\subsection{Độ tự tin và độ bất định}
+Độ tự tin thường lấy từ xác suất lớp dự đoán lớn nhất, trong khi độ bất định đo mức độ phân tán hoặc thiếu chắc chắn của phân phối dự đoán. Mạng hiện đại dễ hiệu chỉnh kém, nên một dự đoán có thể vừa có độ tự tin cao vừa sai~\cite{2017-Calibration}. Các phân tích gần đây trong SSL y khoa cũng nhấn mạnh rằng dựa quá mức vào confidence có thể tạo cảm giác chắc chắn giả, trong khi tín hiệu uncertainty giúp nhận diện tốt hơn các dự đoán không đáng tin~\cite{2026-Overconfident}. Do đó, việc kết hợp cả hai tín hiệu là hướng đi hợp lý cho học bán giám sát tin cậy.
+
+\section{Học bán giám sát có dùng Uncertainty AI}
+Nhóm công trình dưới đây đưa ước lượng bất định vào vòng lặp SSL, chủ yếu để quality control cho pseudo-label: lọc mẫu, gán trọng số, hoặc điều chỉnh ngưỡng theo mức bất định thay vì chỉ dựa vào Softmax confidence.
+
+\subsection{Lựa chọn pseudo-label theo uncertainty}
+UPS~\cite{2021-UPS} lập luận rằng pseudo-labeling kém hiệu quả chủ yếu vì mô hình hiệu chỉnh kém sinh ra nhiều nhãn giả sai có độ tự tin cao. UPS dùng ước lượng bất định để chọn subset pseudo-label được hiệu chỉnh tốt hơn, đồng thời mở rộng pseudo-label âm phục vụ học phủ định. Kết quả trên các benchmark phân lớp cho thấy pseudo-labeling có kiểm soát bất định có thể cạnh tranh với các phương pháp consistency hiện đại.
+
+Với dữ liệu mất cân bằng, UDTS~\cite{2024-UDTS} đưa uncertainty vào ngưỡng động theo lớp và theo giai đoạn huấn luyện. Cách làm này phù hợp với quan sát rằng mức bất định thay đổi theo thời gian và khác nhau giữa lớp đầu và lớp đuôi. Theo báo cáo gốc, UDTS tăng accuracy ít nhất khoảng $5{,}26\%$ so với FixMatch trên CIFAR10-LT và cũng cải thiện trên TissueMNIST~\cite{2024-UDTS}.
+
+\subsection{Uncertainty-guided SSL trong ảnh y khoa}
+Trong phân đoạn ảnh y khoa bán giám sát, nhiều công trình dùng uncertainty để hướng dẫn cross-training hoặc lọc pseudo-label~\cite{2025-UncertaintyCrossTraining,2025-DualNetwork}. Dù bài toán đích của các công trình này là phân đoạn, cơ chế cốt lõi vẫn chuyển được sang phân lớp: mẫu có bất định cao bị loại hoặc bị giảm trọng số, còn mẫu vừa tự tin vừa chắc chắn được ưu tiên đưa vào mất mát không giám sát.
+
+\begin{table}[H]
+\centering
+\caption{So sánh công trình kết hợp SSL và uncertainty liên quan đến định hướng đề tài}
+\label{tab:ssl-uncertainty}
+\footnotesize
+\begin{tabular}{|C{1.6cm}|C{0.8cm}|L{2.0cm}|L{2.4cm}|L{2.4cm}|L{2.6cm}|}
+\hline
+\textbf{Công trình} & \textbf{Năm} & \textbf{Bài toán} & \textbf{Cách dùng uncertainty} & \textbf{Đóng góp} & \textbf{Hạn chế / khoảng trống} \\
+\hline
+UPS~\cite{2021-UPS} & 2021 & Phân lớp tổng quát & Chọn pseudo-label theo uncertainty; hỗ trợ nhãn âm & Cải thiện PL khi calibration kém & Chưa gắn miền X-quang xương \\
+\hline
+UDTS~\cite{2024-UDTS} & 2024 & SSL mất cân bằng & Ngưỡng uncertainty động theo lớp/giai đoạn & Tốt trên long-tailed và TissueMNIST & Chưa phải bone X-ray classification \\
+\hline
+Uncertainty cross-training~\cite{2025-UncertaintyCrossTraining} & 2025 & Phân đoạn y khoa & Dùng uncertainty để hướng dẫn cross-training & Tăng ổn định SSL phân đoạn & Khác bài toán phân lớp \\
+\hline
+Dual-network UGPL~\cite{2025-DualNetwork} & 2025 & Phân đoạn y khoa & Lọc/hướng dẫn pseudo-label bằng uncertainty & Cơ chế dual-network rõ ràng & Chuyển sang phân lớp cần thiết kế lại \\
+\hline
+Overconfident SSL~\cite{2026-Overconfident} & 2026 & Phân đoạn 3D y khoa & Phân tích confidence vs uncertainty & Củng cố luận điểm tin cậy & Không phải khung phân lớp xương mới \\
+\hline
+\end{tabular}
+\end{table}
+
+Xu hướng chung ở Bảng~\ref{tab:ssl-uncertainty} là chuyển từ giả định ``confidence cao đồng nghĩa nhãn giả đúng'' sang giả định ``chỉ những dự đoán vừa đủ tin cậy vừa ít bất định mới nên đóng góp mạnh vào học''. Đây cũng là giả định then chốt mà đề tài kế thừa và cụ thể hóa cho phân lớp ảnh X-quang xương.
+
+\subsection{Tổng hợp theo sinh nhãn giả, quality control và Uncertainty AI}
+Để đối chiếu trực tiếp hai trục khảo sát (SSL không/có Uncertainty AI), Bảng~\ref{tab:pl-qc-ua} so sánh các phương pháp tiêu biểu theo ba tiêu chí mà đề tài quan tâm: cách sinh nhãn giả, cơ chế quality control, và việc có dùng Uncertainty AI hay không.
+
+\begin{table}[H]
+\centering
+\caption{So sánh phương pháp theo cách sinh nhãn giả, quality control và việc dùng Uncertainty AI}
+\label{tab:pl-qc-ua}
+\footnotesize
+\begin{tabular}{|C{1.7cm}|L{2.6cm}|L{2.8cm}|C{1.6cm}|L{2.6cm}|}
+\hline
+\textbf{Phương pháp} & \textbf{Sinh nhãn giả} & \textbf{Quality control} & \textbf{Uncertainty AI?} & \textbf{Hạn chế chính} \\
+\hline
+FixMatch~\cite{2020-FixMatch} & PL cứng từ tăng cường yếu & Ngưỡng confidence cố định $\tau$ & Không & Tự tin cao chưa đồng nghĩa đáng tin \\
+\hline
+FreeMatch~\cite{2023-FreeMatch} & PL với ngưỡng tự thích nghi & SAT / fairness theo lớp & Không & Vẫn neo vào tín hiệu confidence \\
+\hline
+SoftMatch~\cite{2023-SoftMatch} & PL có trọng số mềm & Trọng số theo confidence & Không & Chưa dùng epistemic uncertainty \\
+\hline
+UPS~\cite{2021-UPS} & PL dương/âm có kiểm soát & Lọc theo uncertainty & Có & Chưa gắn miền X-quang xương \\
+\hline
+UDTS~\cite{2024-UDTS} & PL với ngưỡng động & Uncertainty theo lớp/giai đoạn & Có & Không phải phân lớp bone X-ray \\
+\hline
+UA-SSL y khoa (phân đoạn)~\cite{2025-UncertaintyCrossTraining,2025-DualNetwork} & PL/cross-training có hướng dẫn & Lọc hoặc giảm trọng số theo $u(x)$ & Có & Chủ yếu phân đoạn, cần thiết kế lại cho phân lớp \\
+\hline
+\end{tabular}
+\end{table}
+
+Bảng~\ref{tab:pl-qc-ua} cho thấy quality control là điểm phân nhánh rõ: nhóm FixMatch/FreeMatch/SoftMatch kiểm soát $D_U$ bằng confidence, trong khi UPS, UDTS và các biến thể y khoa bổ sung Uncertainty AI. Khoảng trống còn lại là đưa quality control bằng uncertainty vào phân lớp ảnh X-quang xương với nhãn hạn chế, đồng thời tận dụng tín hiệu bất định ở đầu ra suy luận.
+
+\section{Khoảng trống nghiên cứu và định hướng đề xuất}
+Từ các bảng so sánh và phân tích trên, khoảng trống có thể được nhìn theo các tiêu chí bám sát mục tiêu khóa luận.
+
+\begin{table}[H]
+\centering
+\caption{Tổng hợp khoảng trống nghiên cứu theo tiêu chí của đề tài}
+\label{tab:research-gap}
+\footnotesize
+\begin{tabular}{|L{2.6cm}|L{3.2cm}|L{3.2cm}|L{3.2cm}|}
+\hline
+\textbf{Tiêu chí} & \textbf{SSL dựa confidence} & \textbf{Uncertainty-aware SSL tổng quát} & \textbf{Nhu cầu đề tài} \\
+\hline
+Miền dữ liệu & Mạnh trên CIFAR/ImageNet; có ứng dụng y khoa rải rác & Chủ yếu phân lớp tổng quát hoặc phân đoạn y khoa & Phân lớp ảnh X-quang xương, nhãn hạn chế \\
+\hline
+Kiểm soát pseudo-label & Ngưỡng/trọng số theo confidence & Lọc hoặc trọng số theo uncertainty & Kết hợp confidence và uncertainty trong một khung SSL \\
+\hline
+Đánh giá độ tin cậy & Thường dừng ở Accuracy/F1 & Có phân tích calibration hoặc chất lượng PL & Đánh giá đồng thời hiệu năng phân lớp và hành vi tin cậy của PL \\
+\hline
+Mẫu OOD / ngoài $C$ lớp & Ép dự đoán vào một trong $C$ lớp & Ít khi có reject tường minh ở phân lớp xương & Suy luận có reject khi $u(x)$ cao (quyết định thứ $C{+}1$) \\
+\hline
+Chi phí triển khai & Thấp đến trung bình & MC Dropout chấp nhận được; ensemble đắt & Ưu tiên ước lượng bất định gắn được vào vòng lặp học \\
+\hline
+Trustworthy AI & Ít được đặt thành mục tiêu tường minh & Đã xuất hiện nhưng chưa đồng bộ cho bone X-ray & Xây dựng SSL tin cậy cho hỗ trợ đọc phim xương \\
+\hline
+\end{tabular}
+\end{table}
+
+Từ Bảng~\ref{tab:pl-qc-ua} và~\ref{tab:research-gap}, có thể rút ra các nhận định chính:
+
+\begin{enumerate}
+    \item Các phương pháp SSL hiện đại (FixMatch, FreeMatch, SoftMatch) đã chứng minh hiệu quả khai thác dữ liệu chưa gán nhãn, nhưng phần lớn vẫn phụ thuộc mạnh vào độ tự tin hoặc các biến thể ngưỡng dựa trên confidence cho quality control.
+    \item Ước lượng bất định cung cấp tín hiệu bổ sung hữu ích để đánh giá độ tin cậy dự đoán; trong đó các kỹ thuật chi phí chấp nhận được (như MC Dropout) phù hợp hơn deep ensembles khi cần gắn vào vòng lặp SSL dài.
+    \item Các khung uncertainty-aware pseudo-labeling đã cho kết quả tích cực trên benchmark tổng quát và một số bài toán y khoa, song việc áp dụng có hệ thống cho \emph{phân lớp ảnh X-quang xương} trong chế độ nhãn hạn chế, kèm đánh giá cả hiệu năng phân lớp lẫn hành vi tin cậy của pseudo-label, vẫn còn hạn chế.
+    \item Với bài toán đóng $C$ lớp (thường quanh mười lớp trên các taxonomy X-quang xương), mẫu ngoài phân phối hoặc quá bất định vẫn bị ép vào một nhãn đã biết nếu không có cơ chế reject ở suy luận.
+\end{enumerate}
+
+Khoảng trống này dẫn trực tiếp đến định hướng của khóa luận: xây dựng mô hình phân lớp bán giám sát tin cậy trên ảnh X-quang xương, lấy một khung SSL hiện đại làm nền, tích hợp ước lượng bất định để quality control pseudo-label, và bổ sung quy tắc reject khi độ bất định cao ở giai đoạn suy luận. Việc lựa chọn cụ thể backbone, khung SSL và kỹ thuật ước lượng bất định được trình bày chi tiết ở Chương~\ref{Chapter3}.
