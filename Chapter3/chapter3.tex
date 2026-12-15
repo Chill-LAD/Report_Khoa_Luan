@@ -2,13 +2,13 @@
 \label{Chapter3}
 
 \section{Giới thiệu chương}
-Chương này trình bày phương pháp đề xuất của khóa luận: một khung phân lớp bán giám sát tin cậy cho ảnh X-quang xương trong điều kiện mẫu có nhãn hạn chế. Xuất phát từ khoảng trống đã chỉ ra ở Chương~\ref{Chapter2}, phương pháp chọn: khung SSL \textbf{FixMatch}, backbone mặc định \textbf{ResNet-50} (EfficientNet-B0 làm đối chứng), và quality control pseudo-label bằng \textbf{MC Dropout}. Ở suy luận, hệ thống bổ sung quy tắc reject khi độ bất định cao để xử lý mẫu không đáng tin hoặc ngoài phân phối.
+Chương này trình bày phương pháp đề xuất của khóa luận: một khung phân lớp bán giám sát tin cậy cho ảnh X-quang xương trong điều kiện mẫu có nhãn hạn chế. Xuất phát từ khoảng trống đã chỉ ra ở Chương~\ref{Chapter2}, phương pháp chọn: Image Encoder mặc định \textbf{ResNet-50} (EfficientNet-B0 làm đối chứng), khung SSL \textbf{FixMatch}, sinh pseudo-label \textbf{đa view stochastic} rồi \textbf{Fusion}, và dual gate quality control gồm \textbf{Uncertainty AI (MC Dropout)} cùng \textbf{MedSigLIP đóng băng}. Ở suy luận, hệ thống xuất Class-ID kèm U-score và bổ sung quy tắc reject khi độ bất định cao.
 
-Cụ thể, chương lần lượt: (i) nêu nguyên tắc thiết kế và tổng quan kiến trúc; (ii) mô tả tiền xử lý cùng tăng cường dữ liệu; (iii) mô hình nền ResNet-50; (iv) khung SSL FixMatch; (v) ước lượng bất định bằng Monte Carlo Dropout; (vi) chiến lược chọn hoặc gán trọng số pseudo-label; (vii) hàm mục tiêu và thuật toán huấn luyện; (vii) suy luận có reject cùng tiêu chí đánh giá dự kiến cho Chương~4.
+Cụ thể, chương lần lượt: (i) nêu nguyên tắc thiết kế và tổng quan kiến trúc; (ii) mô tả tiền xử lý cùng tăng cường dữ liệu; (iii) Image Encoder ResNet-50; (iv) khung SSL FixMatch; (v) sinh nhãn giả đa view và Fusion; (vi) Gate A bằng Monte Carlo Dropout; (vii) Gate B bằng MedSigLIP; (viii) dual gate chọn hoặc gán trọng số pseudo-label; (ix) hàm mục tiêu và thuật toán huấn luyện; (x) suy luận Class-ID / U-score có reject cùng tiêu chí đánh giá dự kiến cho Chương~4.
 
 \section{Nguyên tắc thiết kế và tổng quan phương pháp}
 \subsection{Nguyên tắc thiết kế}
-Ba nguyên tắc chi phối toàn bộ thiết kế phương pháp:
+Bốn nguyên tắc chi phối toàn bộ thiết kế phương pháp:
 
 \begin{enumerate}
     \item \textbf{Tận dụng $D_U$ nhưng không tin mù quáng vào pseudo-label.}
@@ -19,31 +19,121 @@ Ba nguyên tắc chi phối toàn bộ thiết kế phương pháp:
 
     \item \textbf{Ưu tiên cơ chế triển khai được trong vòng lặp học.}
     Module bất định phải gắn được vào quá trình SSL với chi phí chấp nhận được. Vì vậy khóa luận chọn Monte Carlo Dropout trên một mô hình duy nhất~\cite{2016-Dropout}, thay vì deep ensembles đắt đỏ~\cite{2017-DeepEnsembles}.
+
+    \item \textbf{Thêm xác minh độc lập bằng MedSigLIP đóng băng (dual gate).}
+    Học sinh là CNN được xây dựng và huấn luyện bán giám sát; MedSigLIP không thay thế Image Encoder mà chỉ đóng vai trò frozen verifier và zero-shot baseline~\cite{2025-MedSigLIP}.
 \end{enumerate}
 
 \subsection{Ý tưởng trung tâm}
-Một mẫu chưa gán nhãn chỉ được dùng mạnh trong Unsupervised Loss khi vừa đủ tự tin vừa ít bất định. Cách làm này kế thừa tinh thần uncertainty-aware pseudo-label selection~\cite{2021-UPS,2024-UDTS} và gắn vào khung SSL FixMatch~\cite{2020-FixMatch}.
+Một mẫu chưa gán nhãn chỉ được dùng mạnh trong Unsupervised Loss khi: (1) các ứng viên đa view đã được Fusion thành nhãn giả ổn định, (2) dự đoán vừa đủ tự tin vừa ít bất định (Gate A), và (3) MedSigLIP đóng băng xác minh đồng thuận hoặc đủ similarity (Gate B). Cách làm này kế thừa uncertainty-aware pseudo-label selection~\cite{2021-UPS,2024-UDTS}, gắn vào khung FixMatch~\cite{2020-FixMatch}, và bổ sung tín hiệu ảnh-văn bản độc lập.
 
 \begin{figure}[H]
     \centering
-    \includegraphics[
-        width=0.75\textwidth,
-        keepaspectratio]{images/SoDoChuong3.pdf}
-    \caption{Tổng quan khung đề xuất (FixMatch + ResNet-50 + MC Dropout). $D_L$ đóng góp vào $L_s$; $D_U$ chỉ đóng góp mạnh vào $L_u^{ua}$ khi thỏa điều kiện độ tự tin và độ bất định. Ở suy luận, $u(x)$ còn dùng cho quy tắc reject.}
+    \resizebox{\textwidth}{!}{%
+    \begin{tikzpicture}[
+        font=\small,
+        >=Latex,
+        node distance=6.5mm,
+        box/.style={
+            draw=black!70,
+            rounded corners=3pt,
+            align=center,
+            inner sep=4.5pt,
+            minimum height=9.5mm,
+            minimum width=36mm,
+            line width=0.6pt
+        },
+        data/.style={box, fill=blue!10, minimum width=28mm},
+        enc/.style={box, fill=orange!15},
+        mid/.style={box, fill=gray!10, minimum width=42mm},
+        fuse/.style={box, fill=yellow!18, minimum width=42mm},
+        gateA/.style={box, fill=teal!15, minimum width=30mm, minimum height=14mm},
+        gateB/.style={box, fill=teal!8, minimum width=30mm, minimum height=14mm},
+        loss/.style={box, fill=orange!10, minimum width=44mm},
+        outbox/.style={box, fill=blue!8, minimum width=40mm},
+        rej/.style={box, fill=red!12, minimum width=40mm},
+        arrow/.style={->, thick, draw=black!75},
+        panel/.style={
+            draw=black!45,
+            rounded corners=5pt,
+            inner sep=10pt,
+            fill=gray!4,
+            line width=0.7pt
+        },
+        dualpanel/.style={
+            draw=teal!55!black,
+            densely dashed,
+            rounded corners=4pt,
+            inner sep=5pt,
+            fill=teal!4,
+            line width=0.8pt
+        },
+        hdr/.style={font=\bfseries\small, fill=white, inner sep=2pt}
+    ]
+    % ----- Trái: Huấn luyện -----
+    \node[data] (dl) {$D_L$ (có nhãn)};
+    \node[data, right=7mm of dl] (du) {$D_U$ (chưa nhãn)};
+    \node[enc, below=11mm of $(dl)!0.5!(du)$] (encL) {Image Encoder\\(ResNet-50)};
+    \node[mid, below=of encL] (mv) {Multi-view PL\\$N_k \to \mathrm{id}_k$\, ($K{=}3$)};
+    \node[fuse, below=of mv] (fus) {Fusion\\vote / $\bar{p}^{\mathrm{fuse}}$};
+
+    \node[gateA, below=15mm of fus, xshift=-20mm, font=\footnotesize] (gA) {Gate A\\Uncertainty AI\\MC Dropout};
+    \node[gateB, below=15mm of fus, xshift=20mm, font=\footnotesize] (gB) {Gate B\\MedSigLIP\\frozen verify};
+    \node[loss, below=19mm of $(gA)!0.5!(gB)$] (cls) {Classifier / Loss\\$L=L_s+\lambda_u L_u^{\mathrm{dg}}$};
+    \node[hdr, anchor=west] (hdrA) at ([yshift=5mm]dl.north west) {\textbf{(a) Huấn luyện SSL}};
+
+    \begin{scope}[on background layer]
+        \node[dualpanel, fit=(gA)(gB)] (dg) {};
+        \node[panel, fit=(hdrA)(dl)(du)(encL)(mv)(fus)(dg)(cls)] (panelL) {};
+    \end{scope}
+
+    \draw[arrow] (dl.south) -- (encL.north west);
+    \draw[arrow] (du.south) -- (encL.north east);
+    \draw[arrow] (encL) -- (mv);
+    \draw[arrow] (mv) -- (fus);
+    \draw[arrow] (fus.south) -- ++(0,-6mm) -| (gA.north);
+    \draw[arrow] (fus.south) -- ++(0,-6mm) -| (gB.north);
+    \draw[arrow] (gA.south) -- ++(0,-8mm) -| ($(cls.north)+(-14mm,0)$);
+    \draw[arrow] (gB.south) -- ++(0,-8mm) -| ($(cls.north)+(14mm,0)$);
+    \node[hdr, text=teal!50!black] at ($(fus.south)+(0,-10mm)$) {\textsc{Dual gate}};
+
+    % ----- Phải: Suy luận -----
+    \node[data] (xt) at (9.4,0) {Ảnh kiểm tra $x$};
+    \node[enc, below=7mm of xt] (encR) {Image Encoder\\+ Softmax};
+    \node[outbox, below=of encR] (cid) {Class-ID\\$\hat{y}(x)=\arg\max_c p_c$};
+    \node[outbox, below=of cid] (us) {U-score\\$u(x)=H(\bar{p})$};
+    \node[rej, below=of us] (rj) {Reject nếu $u(x)>\eta_{\mathrm{ood}}$\\(quyết định $C{+}1$)};
+
+    \node[hdr, anchor=west] (hdrB) at ([yshift=5mm]xt.north west) {\textbf{(b) Suy luận}};
+
+    \begin{scope}[on background layer]
+        \node[panel, fit=(hdrB)(xt)(encR)(cid)(us)(rj)] (panelR) {};
+    \end{scope}
+
+    \draw[arrow] (xt) -- (encR);
+    \draw[arrow] (encR) -- (cid);
+    \draw[arrow] (cid) -- (us);
+    \draw[arrow] (us) -- (rj);
+
+    \draw[arrow, densely dashed, draw=orange!70!black]
+        (encL) -- node[above,font=\footnotesize\bfseries,fill=white,inner sep=1.5pt,text=orange!70!black]{cùng $\theta$} (encR);
+    \end{tikzpicture}%
+    }
+    \caption{Tổng quan khung đề xuất. (a)~Huấn luyện bán giám sát: multi-view PL, Fusion, rồi dual gate (Uncertainty AI + MedSigLIP) trước khi tính $L_u^{\mathrm{dg}}$. (b)~Suy luận: Class-ID kèm U-score và reject khi độ bất định cao. Hai nhánh dùng chung tham số Image Encoder $\theta$.}
     \label{fig:method-overview}
 \end{figure}
 
-Quy trình gồm năm khối chính: (1) tiền xử lý và tăng cường dữ liệu, (2) mô hình nền ResNet-50, (3) sinh pseudo-label theo FixMatch yếu/mạnh, (4) ước lượng bất định bằng MC Dropout (quality control), (5) lọc hoặc gán trọng số pseudo-label trước khi đưa vào Unsupervised Loss.
+Quy trình gồm các khối chính: (1) tiền xử lý và tăng cường dữ liệu, (2) Image Encoder ResNet-50 và đầu phân lớp, (3) sinh pseudo-label đa view kiểu FixMatch yếu/mạnh, (4) Fusion hợp nhất ứng viên, (5) Gate A bằng MC Dropout, (6) Gate B bằng MedSigLIP đóng băng, (7) lọc hoặc gán trọng số trước Unsupervised Loss, (8) suy luận Class-ID / U-score có reject.
 
 \section{Phát biểu bài toán hình thức}
 \label{sec:formal-problem}
-Cho tập có nhãn $D_L=\{(x_i,y_i)\}_{i=1}^{N_L}$ và tập chưa gán nhãn $D_U=\{u_j\}_{j=1}^{N_U}$ với $N_U\gg N_L$. Mỗi nhãn $y_i$ thuộc không gian đóng $\{1,\ldots,C\}$, trong đó $C$ là số lớp đã biết của bài toán phân lớp ảnh X-quang xương (thường quanh mười lớp trên các taxonomy kiểu BTXRD). Mục tiêu huấn luyện là học tham số $\theta$ của bộ phân lớp $f_\theta$ sao cho tận dụng được $D_U$ nhưng hạn chế confirmation bias thông qua quality control bằng uncertainty.
+Cho tập có nhãn $D_L=\{(x_i,y_i)\}_{i=1}^{N_L}$ và tập chưa gán nhãn $D_U=\{u_j\}_{j=1}^{N_U}$ với $N_U\gg N_L$. Mỗi nhãn $y_i$ thuộc không gian đóng $\{1,\ldots,C\}$, trong đó $C$ là số lớp đã biết của bài toán phân lớp ảnh X-quang xương. Mục tiêu huấn luyện là học tham số $\theta$ của bộ phân lớp $f_\theta$ sao cho tận dụng được $D_U$ nhưng hạn chế confirmation bias thông qua Fusion và dual gate.
 
 Sau huấn luyện, với ảnh kiểm tra $x$, hệ thống sinh
 \begin{equation}
 f_\theta(x)\longrightarrow \big(\hat{y}(x),\,\mathbf{p}(x),\,u(x)\big),
 \end{equation}
-với $\hat{y}(x)=\arg\max_c p_c(x)$, $\mathbf{p}(x)$ là phân phối Softmax trên $C$ lớp, và $u(x)$ là độ bất định ước lượng bằng MC Dropout. Quy tắc quyết định cuối cùng ở suy luận là
+với $\hat{y}(x)=\arg\max_c p_c(x)$ gọi là \textbf{Class-ID} ứng viên, $\mathbf{p}(x)$ là phân phối Softmax trên $C$ lớp, và $u(x)$ là \textbf{U-score} (độ bất định) ước lượng bằng MC Dropout. Quy tắc quyết định cuối cùng ở suy luận là
 \begin{equation}
 \label{eq:reject-rule}
 \hat{y}_{\mathrm{out}}(x)=
@@ -53,6 +143,8 @@ với $\hat{y}(x)=\arg\max_c p_c(x)$, $\mathbf{p}(x)$ là phân phối Softmax t
 \end{cases}
 \end{equation}
 Quyết định $\mathrm{reject}$ đóng vai trò lựa chọn thứ $(C{+}1)$ khi mẫu quá bất định hoặc có dấu hiệu ngoài phân phối. Đầu Softmax vẫn là $C$ lớp; reject là quy tắc suy luận, không phải lớp được huấn luyện như Softmax thứ $(C{+}1)$ trong thiết kế mặc định.
+
+Song song, MedSigLIP đóng băng cung cấp điểm tương đồng ảnh-văn bản $s(x,c)$ theo prompt lớp. Trong thiết kế mặc định, $s(\cdot)$ dùng cho Gate B lúc huấn luyện và cho baseline zero-shot ở Chương~4; không phải đầu Softmax có thể học của học sinh.
 
 \section{Tiền xử lý và tăng cường dữ liệu}
 \subsection{Tiền xử lý ảnh X-quang}
@@ -68,12 +160,11 @@ Tăng cường yếu $\alpha(\cdot)$ chỉ làm biến đổi nhẹ để giữ 
 
 Việc tách yếu/mạnh là then chốt: nếu sinh nhãn giả trên ảnh đã bị biến dạng mạnh, chất lượng pseudo-label giảm; nếu học consistency trên ảnh gần như không đổi, tín hiệu chính quy hóa trở nên yếu.
 
-
-\section{Mô hình nền}
+\section{Image Encoder và đầu phân lớp}
 \label{sec:backbone}
-Backbone mặc định của khóa luận là \textbf{ResNet-50}~\cite{2015-ResNet}, khởi tạo từ trọng số tiền huấn luyện ImageNet khi phù hợp với pipeline tiền xử lý. Lựa chọn này bám các kiến trúc CNN phổ biến trên ảnh X-quang trong khảo sát ở Chương~\ref{Chapter2}, cân bằng độ sâu, khả năng tối ưu và chi phí khi gắn MC Dropout vào vòng lặp SSL. Adaptive average pooling giúp ResNet-50 nhận ảnh ở kích thước không gian gốc mà vẫn sinh đặc trưng có chiều cố định cho đầu phân lớp. Cấu hình đối chứng / ablation dùng \textbf{EfficientNet-B0}~\cite{2019-EfficientNet} với cùng nguyên tắc. Các kiến trúc Transformer (ViT/Swin) được xem là hướng mở rộng ngoài phạm vi mặc định vì thường đòi hỏi patch hóa ở độ phân giải cố định hoặc dữ liệu lớn hơn trong chế độ nhãn hạn chế.
+Image Encoder mặc định của khóa luận là \textbf{ResNet-50}~\cite{2015-ResNet}, khởi tạo từ trọng số tiền huấn luyện ImageNet khi phù hợp với pipeline tiền xử lý. Lựa chọn này bám các kiến trúc CNN phổ biến trên ảnh X-quang trong khảo sát ở Chương~\ref{Chapter2}, cân bằng độ sâu, khả năng tối ưu và chi phí khi gắn MC Dropout vào vòng lặp SSL. Adaptive average pooling giúp ResNet-50 nhận ảnh ở kích thước không gian gốc mà vẫn sinh đặc trưng có chiều cố định cho đầu phân lớp. Cấu hình đối chứng / ablation dùng \textbf{EfficientNet-B0}~\cite{2019-EfficientNet} với cùng nguyên tắc. Các kiến trúc Transformer (ViT/Swin) được xem là hướng mở rộng ngoài phạm vi mặc định vì thường đòi hỏi patch hóa ở độ phân giải cố định hoặc dữ liệu lớn hơn trong chế độ nhãn hạn chế.
 
-Đặt $z = f_\theta^{\mathrm{enc}}(x)$ là đặc trưng encoder (ResNet-50) và
+Đặt $z = f_\theta^{\mathrm{enc}}(x)$ là đặc trưng Image Encoder và
 \begin{equation}
 f_\theta(x) = W z + b
 \end{equation}
@@ -91,7 +182,7 @@ L_u^{\mathrm{base}} = \frac{1}{B_U}\sum_{j=1}^{B_U}
 \mathbb{1}\big[\mathrm{conf}(u_j)\ge \tau\big]\,
 \mathrm{CE}\big(f_\theta(\mathcal{A}(u_j)), \hat{y}_j\big).
 \end{equation}
-Công thức trên chỉ dùng confidence. Phần còn lại của chương thay mặt nạ $\mathbb{1}[\mathrm{conf}\ge\tau]$ bằng trọng số $w(u)$ có kiểm soát bất định.
+Công thức trên chỉ dùng confidence trên một view. Phần còn lại của chương thay quy trình sinh $\hat{y}_j$ bằng multi-view Fusion và thay mặt nạ $\mathbb{1}[\mathrm{conf}\ge\tau]$ bằng trọng số $w(u)$ của dual gate.
 
 \subsection{Baseline đối chứng}
 Ngoài FixMatch thuần (chỉ confidence), khóa luận dùng thêm hai baseline SSL mạnh để đối chứng:
@@ -107,26 +198,54 @@ Ngoài FixMatch thuần (chỉ confidence), khóa luận dùng thêm hai baselin
 \footnotesize
 \begin{tabular}{|L{2.8cm}|L{4.2cm}|L{4.8cm}|}
 \hline
-\textbf{Khung} & \textbf{Vai trò trong khóa luận} & \textbf{Điểm gắn uncertainty} \\
+\textbf{Khung} & \textbf{Vai trò trong khóa luận} & \textbf{Điểm gắn Fusion / dual gate} \\
 \hline
-FixMatch & \textbf{Nền mặc định} của phương pháp đề xuất; đồng thời là baseline chính & Thay mặt nạ confidence bằng $w(u)$ có MC Dropout \\
+FixMatch & \textbf{Nền mặc định} của phương pháp đề xuất; đồng thời là baseline chính & Thay PL một view + mặt nạ confidence bằng Fusion + $w(u)$ dual gate \\
 \hline
 FreeMatch & Baseline đối chứng (ngưỡng thích nghi) & Không dùng trong cấu hình đề xuất mặc định \\
 \hline
-SoftMatch & Baseline đối chứng; cảm hứng cho $g(\mathrm{conf})$ & Nhân thêm $h(u)$ chỉ ở biến thể mềm của đề xuất \\
+SoftMatch & Baseline đối chứng; cảm hứng cho $g(\mathrm{conf})$ & Nhân thêm $h(u)$ và $v(\cdot)$ chỉ ở biến thể mềm của đề xuất \\
 \hline
 \end{tabular}
 \end{table}
 
-Cấu hình đề xuất mặc định lấy FixMatch làm xương sống, rồi thay quy tắc sử dụng pseudo-label bằng quy tắc có kiểm soát bất định ở Mục~\ref{sec:ua-pseudo}.
+\section{Sinh pseudo-label đa view và Fusion}
+\label{sec:multiview-fusion}
+\subsection{Động lực}
+Một lần suy luận trên một view yếu có thể cho nhãn giả dao động theo nhiễu tăng cường hoặc Dropout. Với mỗi mẫu chưa nhãn, mô hình sinh $K$ ứng viên stochastic
+\begin{equation}
+N_k \longrightarrow \mathrm{id}_k,\qquad k=1,\ldots,K,
+\end{equation}
+rồi hợp nhất bằng Fusion trước quality control.
 
-\section{Ước lượng độ bất định bằng Monte Carlo Dropout}
+\subsection{Sinh ứng viên}
+Với mẫu chưa gán nhãn $u$, tạo $K$ view yếu $\{\alpha_k(u)\}_{k=1}^{K}$ (có thể kèm Dropout bật để tăng tính stochastic). Mỗi view cho phân phối
+\begin{equation}
+p^{(k)} = \mathrm{softmax}\big(f_\theta(\alpha_k(u))\big),
+\qquad
+\mathrm{id}_k = \arg\max_c p^{(k)}_c.
+\end{equation}
+
+\subsection{Quy tắc Fusion mặc định}
+Đặt phân phối trung bình
+\begin{equation}
+\bar{p}^{\mathrm{fuse}} = \frac{1}{K}\sum_{k=1}^{K} p^{(k)}.
+\end{equation}
+\textbf{Fusion mặc định} gồm:
+\begin{itemize}
+    \item Nhãn giả hợp nhất bằng majority vote trên $\{\mathrm{id}_k\}$; nếu hòa, lấy $\arg\max_c \bar{p}^{\mathrm{fuse}}_c$.
+    \item Độ tự tin sau Fusion: $\mathrm{conf}(u)=\max_c \bar{p}^{\mathrm{fuse}}_c$.
+    \item Mức đồng thuận view: $\mathrm{agree}(u)=\frac{1}{K}\sum_{k=1}^{K}\mathbb{1}[\mathrm{id}_k=\hat{y}(u)]$, với $\hat{y}(u)$ là nhãn sau Fusion.
+\end{itemize}
+Các biến thể ablation: (i) bỏ vote, chỉ lấy $\arg\max$ của $\bar{p}^{\mathrm{fuse}}$; (ii) yêu cầu $\mathrm{agree}(u)\ge a_{\min}$ trước khi mẫu được xét tiếp ở dual gate.
+
+\section{Gate A: ước lượng độ bất định bằng Monte Carlo Dropout}
 \label{sec:mc-dropout}
 \subsection{Động lực chọn MC Dropout}
-Trong chuỗi thiết kế của đề tài, MC Dropout đóng vai trò module \textbf{quality control}: bổ sung tín hiệu epistemic uncertainty cho việc lọc hoặc gán trọng số pseudo-label, thay vì chỉ dựa vào Softmax confidence. Epistemic uncertainty phản ánh vùng tri thức còn thiếu của mô hình, phù hợp để nhận diện pseudo-label tự tin nhưng không chắc. MC Dropout được chọn vì: (i) tái sử dụng một mạng ResNet-50 duy nhất, (ii) triển khai đơn giản bằng cách giữ Dropout khi suy luận, (iii) chi phí tỷ lệ với số lần lấy mẫu $T$ thay vì nhân số mô hình như ensembles~\cite{2016-Dropout,2017-DeepEnsembles}.
+Gate A bổ sung tín hiệu epistemic uncertainty cho việc lọc hoặc gán trọng số pseudo-label, thay vì chỉ dựa vào Softmax confidence. Epistemic uncertainty phản ánh vùng tri thức còn thiếu của mô hình, phù hợp để nhận diện pseudo-label tự tin nhưng không chắc. MC Dropout được chọn vì: (i) tái sử dụng một mạng ResNet-50 duy nhất, (ii) triển khai đơn giản bằng cách giữ Dropout khi suy luận, (iii) chi phí tỷ lệ với số lần lấy mẫu $T$ thay vì nhân số mô hình như ensembles~\cite{2016-Dropout,2017-DeepEnsembles}.
 
-\subsection{Công thức ước lượng}
-Với mẫu chưa gán nhãn $u$, giữ Dropout ở chế độ suy luận và lấy $T$ lần dự đoán độc lập trên ảnh tăng cường yếu:
+\subsection{Công thức ước lượng và U-score}
+Với mẫu chưa gán nhãn $u$, giữ Dropout ở chế độ suy luận và lấy $T$ lần dự đoán độc lập trên ảnh tăng cường yếu (có thể tái sử dụng các mẫu multi-view ở Mục~\ref{sec:multiview-fusion} khi $K$ đóng vai trò $T$):
 \begin{equation}
 p^{(t)} = \mathrm{softmax}\big(f_{\theta}^{(t)}(\alpha(u))\big),
 \qquad t=1,\dots,T,
@@ -135,7 +254,7 @@ trong đó $f_{\theta}^{(t)}$ là lần suy luận thứ $t$ với mặt nạ Dr
 \begin{equation}
 \bar{p} = \frac{1}{T}\sum_{t=1}^{T} p^{(t)}.
 \end{equation}
-Độ bất định mặc định được đo bằng entropy của phân phối trung bình:
+U-score mặc định được đo bằng entropy của phân phối trung bình:
 \begin{equation}
 \label{eq:uncertainty-entropy}
 u(u) = H(\bar{p}) = -\sum_{c=1}^{C}\bar{p}_c \log \bar{p}_c.
@@ -143,40 +262,63 @@ u(u) = H(\bar{p}) = -\sum_{c=1}^{C}\bar{p}_c \log \bar{p}_c.
 Ngoài entropy, khóa luận có thể khảo sát thêm phương sai predictive hoặc khoảng cách giữa các mẫu Monte Carlo như biến thể phân tích. Entropy được chọn mặc định vì diễn giải trực quan và đã được dùng hiệu quả trong lọc pseudo-label~\cite{2021-UPS,2024-UDTS}.
 
 \subsection{Chi phí và lịch lấy mẫu}
-Chi phí tính toán tăng tỷ lệ với $T$. Trong thực nghiệm, $T$ sẽ được chọn đủ lớn để ổn định ước lượng nhưng vẫn chấp nhận được trong vòng lặp huấn luyện, ví dụ $T\in\{5,10\}$. Để giảm tải, có thể:
+Chi phí tính toán tăng tỷ lệ với $T$ (và $K$). Trong thực nghiệm, $T,K$ sẽ được chọn đủ lớn để ổn định ước lượng nhưng vẫn chấp nhận được trong vòng lặp huấn luyện, ví dụ $K{=}3$ và $T\in\{5,10\}$ (hoặc đồng nhất $K{=}T$ để tái sử dụng). Để giảm tải, có thể:
 \begin{itemize}
     \item chỉ ước lượng bất định mỗi $k$ iteration;
     \item ước lượng trên một subset của batch chưa nhãn;
-    \item tái sử dụng $\bar{p}$ vừa để lấy $\hat{y}$ vừa để tính $u(u)$ khi cấu hình cho phép.
+    \item tái sử dụng $\bar{p}$ vừa để Fusion vừa để tính $u(u)$ khi cấu hình cho phép.
 \end{itemize}
 Các lựa chọn này sẽ được báo cáo rõ trong Chương~4 để bảo đảm tái lập.
 
-\section{Chiến lược khai thác uncertainty cho pseudo-label}
+\section{Gate B: MedSigLIP đóng băng làm bộ xác minh}
+\label{sec:medsiglip-gate}
+\subsection{Vai trò}
+MedSigLIP~\cite{2025-MedSigLIP} được giữ \textbf{đóng băng} trong suốt quá trình huấn luyện học sinh. Với mỗi lớp $c$, khóa luận chuẩn bị prompt văn bản miền y khoa (ví dụ mô tả ngắn của lớp trên taxonomy BTXRD hoặc FracAtlas). Điểm tương đồng ảnh-văn bản
+\begin{equation}
+s(u,c)=\mathrm{sim}\big(E_I(u), E_T(t_c)\big)
+\end{equation}
+được tính từ image encoder $E_I$ và text encoder $E_T$ của MedSigLIP. Nhãn zero-shot của MedSigLIP là $\tilde{y}(u)=\arg\max_c s(u,c)$.
+
+\subsection{Quy tắc xác minh}
+Sau khi học sinh có nhãn Fusion $\hat{y}(u)$, Gate B kiểm tra:
+\begin{itemize}
+    \item \textbf{Đồng thuận cứng:} $\mathbb{1}[\tilde{y}(u)=\hat{y}(u)]$, hoặc
+    \item \textbf{Ngưỡng similarity:} $\mathbb{1}[s(u,\hat{y}(u))\ge \tau_m]$.
+\end{itemize}
+Cấu hình đề xuất mặc định dùng đồng thuận cứng kèm ngưỡng $\tau_m$ như điều kiện phụ (chi tiết siêu tham số ở Chương~4). Điểm quan trọng: MedSigLIP \emph{không} nhận gradient từ $L_u$; nó chỉ verify.
+
+\subsection{Zero-shot baseline}
+Ngoài vai trò Gate B, cùng một MedSigLIP đóng băng được đánh giá như bộ phân lớp zero-shot trên tập kiểm tra, tạo mốc tham chiếu độc lập với SSL học sinh dưới các tỷ lệ nhãn như $10\%$, $20\%$, $50\%$.
+
+\section{Dual gate cho pseudo-label}
 \label{sec:ua-pseudo}
-\subsection{Lọc cứng theo confidence và uncertainty}
-Đặt ngưỡng độ tự tin $\tau$ và ngưỡng bất định $\eta$. Mặt nạ sử dụng mẫu chưa gán nhãn được định nghĩa:
+\subsection{Lọc cứng theo confidence, uncertainty và MedSigLIP}
+Đặt ngưỡng độ tự tin $\tau$, ngưỡng bất định $\eta$ và điều kiện MedSigLIP $m_{\mathrm{med}}(u)$ (đồng thuận hoặc similarity). Mặt nạ sử dụng mẫu chưa gán nhãn được định nghĩa:
 \begin{equation}
 \label{eq:hard-mask}
 m(u) = \mathbb{1}\big[\mathrm{conf}(u)\ge \tau\big]\cdot
-\mathbb{1}\big[u(u)\le \eta\big].
+\mathbb{1}\big[u(u)\le \eta\big]\cdot
+m_{\mathrm{med}}(u).
 \end{equation}
-Khi dùng lọc cứng, đặt $w(u)=m(u)$. Chỉ những mẫu vừa tự tin vừa ít bất định mới đóng góp vào Unsupervised Loss. Cách lọc này trực tiếp giảm nhóm dự đoán ``tự tin nhưng không chắc''.
+Khi dùng lọc cứng, đặt $w(u)=m(u)$. Chỉ những mẫu vừa tự tin, ít bất định và được MedSigLIP xác minh mới đóng góp vào Unsupervised Loss.
 
 \subsection{Gán trọng số mềm}
 Để tránh mất quá nhiều mẫu ở giai đoạn đầu, khóa luận cũng xét trọng số mềm:
 \begin{equation}
 \label{eq:soft-weight}
-w(u) = g\big(\mathrm{conf}(u)\big)\cdot h\big(u(u)\big),
+w(u) = g\big(\mathrm{conf}(u)\big)\cdot h\big(u(u)\big)\cdot v\big(s(u,\hat{y}(u))\big),
 \end{equation}
-trong đó $g(\cdot)$ tăng theo độ tự tin (có thể lấy cảm hứng từ SoftMatch) và $h(\cdot)$ giảm theo độ bất định, ví dụ
+trong đó $g(\cdot)$ tăng theo độ tự tin (có thể lấy cảm hứng từ SoftMatch), $h(\cdot)$ giảm theo độ bất định, ví dụ
 \begin{equation}
 h\big(u(u)\big) = \exp\big(-\beta \cdot u(u)\big),
-\qquad \beta>0.
+\qquad \beta>0,
 \end{equation}
-Các trường hợp suy biến làm rõ quan hệ với baseline:
+và $v(\cdot)$ tăng theo similarity MedSigLIP hoặc bằng $0/1$ theo đồng thuận. Các trường hợp suy biến làm rõ quan hệ với baseline:
 \begin{itemize}
-    \item nếu $h\equiv 1$, công thức trở về baseline chỉ dùng confidence;
-    \item nếu $g$ và $h$ đều là hàm bước với ngưỡng $\tau$ và $\eta$, công thức trở về lọc cứng ở~\eqref{eq:hard-mask}.
+    \item nếu $h\equiv 1$ và $v\equiv 1$, công thức trở về baseline chỉ dùng confidence;
+    \item nếu $v\equiv 1$, còn lại Gate A (UA-only);
+    \item nếu $h\equiv 1$, còn lại confidence + MedSigLIP (MedSigLIP-only gate);
+    \item nếu $g$, $h$, $v$ đều là hàm bước với ngưỡng tương ứng, công thức trở về lọc cứng ở~\eqref{eq:hard-mask}.
 \end{itemize}
 
 \subsection{Ngưỡng bất định thích nghi theo tiến trình học}
@@ -188,64 +330,68 @@ Chiến lược này giúp giai đoạn đầu không loại bỏ quá mức, đ
 
 \begin{table}[H]
 \centering
-\caption{So sánh các biến thể khai thác uncertainty cho pseudo-label}
+\caption{So sánh các biến thể khai thác Fusion và dual gate cho pseudo-label}
 \label{tab:ua-variants}
 \footnotesize
-\begin{tabular}{|L{2.4cm}|L{3.4cm}|L{3.0cm}|L{3.0cm}|}
+\begin{tabular}{|L{2.6cm}|L{3.2cm}|L{3.0cm}|L{3.0cm}|}
 \hline
-\textbf{Biến thể} & \textbf{Công thức trọng số} & \textbf{Ưu điểm} & \textbf{Hạn chế} \\
+\textbf{Biến thể} & \textbf{Công thức / quy tắc} & \textbf{Ưu điểm} & \textbf{Hạn chế} \\
 \hline
-Lọc cứng & $w=m(u)$ như~\eqref{eq:hard-mask} & Dễ triển khai, loại mạnh mẫu không chắc & Có thể loại quá nhiều mẫu sớm \\
+PL một view + conf & FixMatch gốc & Đơn giản & Dễ confirmation bias \\
 \hline
-Trọng số mềm & $w=g(\mathrm{conf})\cdot h(u)$ & Giữ được nhiều mẫu hơn, giảm sốc huấn luyện & Cần chọn dạng $g,h$ và $\beta$ \\
++ Fusion đa view & Vote / $\bar{p}^{\mathrm{fuse}}$ & Ổn định ứng viên nhãn & Thêm chi phí $K$ forward \\
 \hline
-$\eta$ thích nghi & $\eta_t$ theo phân vị/EMA & Khớp tiến trình học của mô hình & Thêm siêu tham số lịch cập nhật \\
+UA-only (Gate A) & $w$ theo conf và $u(u)$ & Lọc epistemic & Thiếu tín hiệu ngoài học sinh \\
+\hline
+MedSigLIP-only (Gate B) & $w$ theo conf và verify & Tín hiệu độc lập & Bỏ qua U-score nội tại \\
+\hline
+Dual gate (đề xuất) &~\eqref{eq:hard-mask} hoặc~\eqref{eq:soft-weight} & Hai lớp QC & Thêm siêu tham số và chi phí verify \\
+\hline
+$\eta$ thích nghi & $\eta_t$ theo phân vị/EMA & Khớp tiến trình học & Thêm lịch cập nhật \\
 \hline
 \end{tabular}
 \end{table}
 
-Cấu hình đề xuất ưu tiên bắt đầu từ lọc cứng để dễ phân tích cơ chế, sau đó mở rộng sang trọng số mềm và $\eta$ thích nghi trong các thí nghiệm ablation.
+Cấu hình đề xuất ưu tiên: Fusion đa view + dual gate lọc cứng để dễ phân tích cơ chế, sau đó mở rộng sang trọng số mềm và $\eta$ thích nghi trong các thí nghiệm ablation.
 
 \section{Hàm mục tiêu tổng thể}
 Mất mát tổng của phương pháp đề xuất là
 \begin{equation}
 \label{eq:total-loss}
-L = L_s + \lambda_u L_u^{ua},
+L = L_s + \lambda_u L_u^{\mathrm{dg}},
 \end{equation}
-với thành phần không giám sát có kiểm soát độ tin cậy
+với thành phần không giám sát có dual gate
 \begin{equation}
 \label{eq:unsup-loss}
-L_u^{ua} = \frac{1}{B_U}\sum_{j=1}^{B_U}
+L_u^{\mathrm{dg}} = \frac{1}{B_U}\sum_{j=1}^{B_U}
 w(u_j)\,
 \mathrm{CE}\big(f_\theta(\mathcal{A}(u_j)), \hat{y}_j\big).
 \end{equation}
-Pseudo-label $\hat{y}_j$ được lấy từ tăng cường yếu; trọng số $w(u_j)$ được tính từ confidence và uncertainty như Mục~\ref{sec:ua-pseudo}. Hệ số $\lambda_u$ điều khiển mức đóng góp của tín hiệu chưa nhãn. Trong thực nghiệm, $\lambda_u$ có thể cố định hoặc tăng dần theo lịch warmup để tránh nhiễu ở giai đoạn đầu.
-
-Có thể viết tường minh quan hệ với FixMatch: nếu $w(u_j)=\mathbb{1}[\mathrm{conf}(u_j)\ge\tau]$, thì $L_u^{ua}$ trùng $L_u^{\mathrm{base}}$. Mọi cải tiến của khóa luận nằm ở cách định nghĩa $w(u)$.
+Pseudo-label $\hat{y}_j$ đến từ Fusion đa view; trọng số $w(u_j)$ đến từ dual gate (Mục~\ref{sec:ua-pseudo}). Hệ số $\lambda_u$ điều khiển mức đóng góp của tín hiệu chưa nhãn. Trong thực nghiệm, $\lambda_u$ có thể cố định hoặc tăng dần theo lịch warmup để tránh nhiễu ở giai đoạn đầu.
 
 \section{Quy trình huấn luyện}
 \subsection{Thuật toán}
 Thuật toán~\ref{alg:train} tóm tắt một vòng lặp huấn luyện điển hình của cấu hình đề xuất.
 
 \begin{algorithm}[H]
-\caption{Huấn luyện SSL tin cậy với uncertainty-aware pseudo-label}
+\caption{Huấn luyện SSL tin cậy với multi-view Fusion và dual gate}
 \label{alg:train}
 \begin{algorithmic}[1]
-\State \textbf{Input:} $D_L$, $D_U$; khởi tạo $\theta$; số bước MC $T$; ngưỡng $\tau,\eta$; hệ số $\lambda_u,\beta$
+\State \textbf{Input:} $D_L$, $D_U$; khởi tạo $\theta$; MedSigLIP đóng băng; $K,T$; ngưỡng $\tau,\eta,\tau_m$; $\lambda_u,\beta$
 \State \textbf{Output:} tham số đã học $\theta$
 \For{each training iteration}
     \State Lấy batch có nhãn $\{(x_i,y_i)\}_{i=1}^{B_L}$ và batch chưa nhãn $\{u_j\}_{j=1}^{B_U}$
     \State $L_s \leftarrow \dfrac{1}{B_L}\sum_{i=1}^{B_L}\mathrm{CE}\big(f_\theta(x_i), y_i\big)$
     \For{each $u_j$ in unlabeled batch}
-        \State $p_j \leftarrow \mathrm{softmax}\big(f_\theta(\alpha(u_j))\big)$ \Comment{suy luận xác định để lấy conf}
-        \State $\hat{y}_j \leftarrow \arg\max_c (p_j)_c$,\quad $\mathrm{conf}_j \leftarrow \max_c (p_j)_c$
-        \State Tính $\bar{p}_j$ bằng $T$ lần MC Dropout trên $\alpha(u_j)$
-        \State $u_j \leftarrow H(\bar{p}_j)$ theo~\eqref{eq:uncertainty-entropy}
-        \State Tính $w_j$ từ $(\mathrm{conf}_j, u_j)$ theo lọc cứng hoặc mềm
+        \State Sinh $K$ view yếu; thu $\{p^{(k)},\mathrm{id}_k\}_{k=1}^{K}$ \Comment{$N_k\to\mathrm{id}_k$}
+        \State Fusion $\to \hat{y}_j$, $\mathrm{conf}_j$, $\mathrm{agree}_j$ theo Mục~\ref{sec:multiview-fusion}
+        \State Ước lượng $\bar{p}_j$ bằng MC Dropout ($T$ lần); $u_j \leftarrow H(\bar{p}_j)$ \Comment{Gate A / U-score}
+        \State Tính $\tilde{y}_j$ hoặc $s(u_j,\hat{y}_j)$ bằng MedSigLIP đóng băng \Comment{Gate B}
+        \State Tính $w_j$ từ $(\mathrm{conf}_j, u_j, m_{\mathrm{med}})$ theo lọc cứng hoặc mềm
     \EndFor
-    \State $L_u^{ua} \leftarrow \dfrac{1}{B_U}\sum_{j=1}^{B_U} w_j\,\mathrm{CE}\big(f_\theta(\mathcal{A}(u_j)), \hat{y}_j\big)$
-    \State $L \leftarrow L_s + \lambda_u L_u^{ua}$
-    \State Cập nhật $\theta$ bằng gradient của $L$
+    \State $L_u^{\mathrm{dg}} \leftarrow \dfrac{1}{B_U}\sum_{j=1}^{B_U} w_j\,\mathrm{CE}\big(f_\theta(\mathcal{A}(u_j)), \hat{y}_j\big)$
+    \State $L \leftarrow L_s + \lambda_u L_u^{\mathrm{dg}}$
+    \State Cập nhật $\theta$ bằng gradient của $L$ \Comment{MedSigLIP không nhận gradient}
     \State (Tùy chọn) cập nhật $\eta$ theo thống kê uncertainty của batch/epoch
 \EndFor
 \end{algorithmic}
@@ -261,13 +407,15 @@ Thuật toán~\ref{alg:train} tóm tắt một vòng lặp huấn luyện điể
 \hline
 \textbf{Thành phần} & \textbf{Lựa chọn} \\
 \hline
-Backbone mặc định & ResNet-50 (ImageNet pretrained khi phù hợp) \\
+Image Encoder mặc định & ResNet-50 (ImageNet pretrained khi phù hợp) \\
 \hline
-Backbone ablation & EfficientNet-B0 \\
+Encoder ablation & EfficientNet-B0 \\
 \hline
-Khung SSL mặc định & FixMatch (yếu/mạnh + quality control bằng $w(u)$) \\
+Khung SSL mặc định & FixMatch + multi-view Fusion + dual gate \\
 \hline
-Baseline SSL & FixMatch (confidence-only), FreeMatch, SoftMatch \\
+Baseline SSL & FixMatch / FreeMatch / SoftMatch (confidence-only) \\
+\hline
+Zero-shot baseline & MedSigLIP đóng băng theo prompt lớp \\
 \hline
 Tối ưu hóa & AdamW hoặc SGD+momentum; weight decay; lịch học số cosine hoặc step decay \\
 \hline
@@ -279,13 +427,17 @@ Tăng cường yếu & Flip ngang, shift nhẹ, chỉnh sáng/tương phản nh�
 \hline
 Tăng cường mạnh & RandAugment / Cutout tương đương FixMatch (không đổi kích thước ảnh) \\
 \hline
-MC Dropout & $T\in\{5,10\}$; Dropout ở các khối Residual phù hợp của ResNet-50 \\
+Multi-view Fusion & $K{=}3$ mặc định; majority vote + $\bar{p}^{\mathrm{fuse}}$ \\
+\hline
+MC Dropout (Gate A) & $T\in\{5,10\}$ hoặc $T{=}K$; Dropout ở khối Residual phù hợp \\
+\hline
+MedSigLIP (Gate B) & Frozen; prompt theo taxonomy; đồng thuận / $\tau_m$ \\
 \hline
 Ngưỡng huấn luyện & $\tau$ cao (ví dụ quanh $0{,}95$); $\eta$ cố định hoặc theo phân vị \\
 \hline
 Ngưỡng suy luận & $\eta_{\mathrm{ood}}$ cho quy tắc reject~\eqref{eq:reject-rule} \\
 \hline
-Chế độ nhãn hạn chế & $1\%/5\%/10\%$ nhãn, hoặc tối đa $K$ mẫu/lớp \\
+Chế độ nhãn hạn chế & Few-shot $10\%$, $20\%$, $50\%$ mẫu có nhãn \\
 \hline
 Warmup $\lambda_u$ & Có thể tăng dần $\lambda_u$ trong các epoch đầu \\
 \hline
@@ -294,24 +446,27 @@ Warmup $\lambda_u$ & Có thể tăng dần $\lambda_u$ trong các epoch đầu \
 
 \section{Quy trình suy luận}
 \label{sec:inference}
-\subsection{Suy luận phân lớp chuẩn}
-Ở giai đoạn kiểm tra, mặc định dùng một lần suy luận xác định (Dropout tắt) để lấy nhãn ứng viên trên $C$ lớp:
+\subsection{Class-ID Inference}
+Ở giai đoạn kiểm tra, mặc định dùng một lần suy luận xác định (Dropout tắt) để lấy Class-ID ứng viên trên $C$ lớp:
 \begin{equation}
 \hat{y}(x) = \arg\max_{c} \mathrm{softmax}\big(f_\theta(x)\big)_c.
 \end{equation}
 
-\subsection{Reject khi bất định cao}
-Song song, khóa luận chạy MC Dropout trên mẫu kiểm tra để ước lượng $u(x)$ như Mục~\ref{sec:mc-dropout}. Quy tắc quyết định cuối cùng tuân theo~\eqref{eq:reject-rule}: nếu $u(x)>\eta_{\mathrm{ood}}$ thì trả về $\mathrm{reject}$ (không gán một trong $C$ lớp đã biết); ngược lại trả về $\hat{y}(x)$.
+\subsection{U-score và reject khi bất định cao}
+Song song, khóa luận chạy MC Dropout trên mẫu kiểm tra để ước lượng U-score $u(x)$ như Mục~\ref{sec:mc-dropout}. Quy tắc quyết định cuối cùng tuân theo~\eqref{eq:reject-rule}: nếu $u(x)>\eta_{\mathrm{ood}}$ thì trả về $\mathrm{reject}$ (không gán một trong $C$ lớp đã biết); ngược lại trả về Class-ID $\hat{y}(x)$.
 
-Động lực của reject gắn trực tiếp với câu hỏi ``đã có khoảng $C$ lớp (ví dụ mười lớp), vậy mẫu thuộc lớp thứ $C{+}1$ hay ngoài phân phối thì xử lý thế nào?''. Thiết kế mặc định \emph{không} huấn luyện Softmax $(C{+}1)$ lớp; thay vào đó dùng ngưỡng bất định ở suy luận để từ chối các dự đoán không đáng tin. Ngưỡng $\eta_{\mathrm{ood}}$ sẽ được chọn trên tập validation (ví dụ theo phân vị uncertainty hoặc theo ràng buộc tỷ lệ reject chấp nhận được) và báo cáo rõ ở Chương~4.
+Động lực của reject gắn trực tiếp với câu hỏi ``đã có khoảng $C$ lớp, vậy mẫu thuộc lớp thứ $C{+}1$ hay ngoài phân phối thì xử lý thế nào?''. Thiết kế mặc định \emph{không} huấn luyện Softmax $(C{+}1)$ lớp; thay vào đó dùng ngưỡng bất định ở suy luận để từ chối các dự đoán không đáng tin. Ngưỡng $\eta_{\mathrm{ood}}$ sẽ được chọn trên tập validation (ví dụ theo phân vị uncertainty hoặc theo ràng buộc tỷ lệ reject chấp nhận được) và báo cáo rõ ở Chương~4.
+
+Trong cấu hình suy luận mặc định, MedSigLIP không bắt buộc tham gia quyết định cuối (đã dùng ở Gate B lúc huấn luyện và ở baseline zero-shot). Ablation có thể khảo sát thêm xác minh MedSigLIP lúc test.
 
 Các chỉ số phân tích dự kiến gồm:
 \begin{itemize}
-    \item tương quan giữa $u(x)$ và sai số dự đoán;
+    \item tương quan giữa U-score $u(x)$ và sai số dự đoán;
     \item phân bố uncertainty của mẫu đúng so với mẫu sai;
     \item tỷ lệ reject và độ chính xác trên tập được chấp nhận (accepted-set accuracy);
     \item (tùy chọn) đánh giá trên tập OOD hold-out nếu giao thức dữ liệu cho phép;
-    \item (tùy chọn) ECE hoặc Brier score trên tập kiểm tra.
+    \item (tùy chọn) ECE hoặc Brier score trên tập kiểm tra;
+    \item (tùy chọn) multi-label khi taxonomy bộ dữ liệu hỗ trợ.
 \end{itemize}
 Điểm quan trọng về diễn giải lâm sàng: kết quả hệ thống mang tính hỗ trợ tham khảo cho đọc phim, không thay thế quyết định của bác sĩ chuyên khoa. Quyết định reject nên được hiểu là ``cần xem xét thêm / không đủ tin cậy'', chứ không phải chẩn đoán một bệnh mới.
 
@@ -328,11 +483,13 @@ Các chỉ số phân tích dự kiến gồm:
 \hline
 Supervised-only & ResNet-50 chỉ trên $D_L$ & Mốc dưới khi không dùng $D_U$ \\
 \hline
+Zero-shot & MedSigLIP đóng băng & Mốc tham chiếu không SSL \\
+\hline
 SSL baseline & FixMatch / FreeMatch / SoftMatch (ResNet-50) & Đo lợi ích SSL chuẩn theo confidence \\
 \hline
-Đề xuất & FixMatch + MC Dropout $w(u)$ & Kiểm chứng quality control bằng uncertainty \\
+Đề xuất & Fusion đa view + dual gate & Kiểm chứng QC đầy đủ theo Chương~1 \\
 \hline
-Ablation & Bỏ $h(u)$; lọc cứng/mềm; $\eta$ cố định/thích nghi; EfficientNet-B0 & Tách bạch từng thành phần \\
+Ablation & Một view; UA-only; MedSigLIP-only; cứng/mềm; $\eta$ cố định/thích nghi; EfficientNet-B0 & Tách bạch từng thành phần \\
 \hline
 Suy luận & Có/không áp dụng reject theo $\eta_{\mathrm{ood}}$ & Đo lợi ích của quyết định thứ $C{+}1$ \\
 \hline
@@ -343,19 +500,21 @@ Suy luận & Có/không áp dụng reject theo $\eta_{\mathrm{ood}}$ & Đo lợi
 Các chỉ số dự kiến gồm hai nhóm:
 
 \paragraph{Hiệu năng phân lớp.}
-Accuracy, Precision, Recall, F1-score (macro hoặc weighted tùy mức mất cân bằng). Khi dữ liệu lệch lớp mạnh, macro-F1 và các chỉ số theo lớp được ưu tiên bên cạnh Accuracy tổng thể.
+Accuracy, Precision, Recall, F1-score (macro hoặc weighted tùy mức mất cân bằng). Khi dữ liệu lệch lớp mạnh, macro-F1 và các chỉ số theo lớp được ưu tiên bên cạnh Accuracy tổng thể. Báo cáo theo từng mức few-shot $10\%$, $20\%$, $50\%$.
 
 \paragraph{Phân tích độ tin cậy và chất lượng pseudo-label.}
 \begin{itemize}
     \item tỷ lệ mẫu chưa nhãn được chọn hoặc tổng trọng số trung bình $\mathbb{E}[w(u)]$;
     \item độ chính xác của pseudo-label trên phần $D_U$ có nhãn ẩn để đối chứng;
-    \item phân bố uncertainty theo nhóm dự đoán đúng/sai;
-    \item (tùy chọn) ECE hoặc Brier score trên tập kiểm tra.
+    \item phân bố U-score theo nhóm dự đoán đúng/sai;
+    \item tỷ lệ reject và accepted-set accuracy;
+    \item (tùy chọn) ECE hoặc Brier score trên tập kiểm tra;
+    \item (tùy chọn) OOD và multi-label khi giao thức cho phép.
 \end{itemize}
 
 Chi tiết giao thức chia dữ liệu, siêu tham số cuối cùng và bảng kết quả số sẽ được trình bày ở Chương~4.
 
 \section{Tóm tắt chương}
-Chương này đã hình thức hóa bài toán phân lớp bán giám sát với nhãn hạn chế trên ảnh X-quang xương và chọn: backbone \textbf{ResNet-50} (EfficientNet-B0 làm ablation), khung SSL \textbf{FixMatch}, quality control bằng \textbf{MC Dropout}, cùng cơ chế chọn hoặc gán trọng số pseudo-label theo cả confidence lẫn uncertainty. Hàm mục tiêu~\eqref{eq:total-loss} tổng hợp Supervised Loss với Unsupervised Loss có kiểm soát độ tin cậy; điểm khác biệt cốt lõi nằm ở định nghĩa $w(u)$. Ở suy luận, quy tắc reject~\eqref{eq:reject-rule} cung cấp quyết định thứ $(C{+}1)$ khi $u(x)$ vượt ngưỡng, thay vì ép mọi mẫu vào một trong $C$ lớp đã biết.
+Chương này đã hình thức hóa bài toán phân lớp bán giám sát với nhãn hạn chế trên ảnh X-quang xương và chọn pipeline: Image Encoder \textbf{ResNet-50}, khung SSL \textbf{FixMatch}, sinh pseudo-label \textbf{đa view} rồi \textbf{Fusion}, dual gate gồm \textbf{MC Dropout (Gate A)} và \textbf{MedSigLIP đóng băng (Gate B)}, cùng suy luận \textbf{Class-ID} kèm \textbf{U-score} có reject. Hàm mục tiêu~\eqref{eq:total-loss} tổng hợp Supervised Loss với Unsupervised Loss có kiểm soát độ tin cậy; điểm khác biệt cốt lõi nằm ở Fusion và định nghĩa $w(u)$.
 
-Ba biến thể khai thác uncertainty (lọc cứng, trọng số mềm, ngưỡng thích nghi) được thiết kế để vừa triển khai được, vừa phục vụ ablation. Chương tiếp theo sẽ kiểm chứng phương pháp qua thực nghiệm, so sánh với các baseline ở Bảng~\ref{tab:baselines}, và phân tích hành vi tin cậy của pseudo-label cùng tỷ lệ reject dưới các mức nhãn hạn chế khác nhau.
+Các biến thể ablation (một view, UA-only, MedSigLIP-only, cứng/mềm, $\eta$ thích nghi) được thiết kế để vừa triển khai được, vừa phục vụ phân tích thành phần. Chương tiếp theo sẽ kiểm chứng phương pháp trên BTXRD và FracAtlas, so sánh với các baseline ở Bảng~\ref{tab:baselines} (gồm zero-shot MedSigLIP), và phân tích hành vi tin cậy của pseudo-label cùng tỷ lệ reject dưới các mức nhãn $10\%$, $20\%$, $50\%$.
