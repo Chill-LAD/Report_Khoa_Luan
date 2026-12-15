@@ -2,17 +2,17 @@
 \label{Chapter2}
 
 \section{Giới thiệu chương}
-Chương này khảo sát các nhóm công trình liên quan trực tiếp đến đề tài: phân lớp ảnh y khoa bằng học sâu, học bán giám sát cho phân lớp ảnh, ước lượng độ bất định trong mạng nơ-ron sâu, và các hướng kết hợp học bán giám sát với thông tin bất định. Mục tiêu của chương là làm rõ nền tảng phương pháp, điểm mạnh và hạn chế của từng hướng, từ đó xác định khoảng trống nghiên cứu mà Chương~\ref{Chapter3} sẽ giải quyết.
+Chương này khảo sát các nhóm công trình liên quan trực tiếp đến đề tài: phân lớp ảnh y khoa bằng học sâu, học bán giám sát cho phân lớp ảnh, ước lượng độ bất định trong mạng nơ-ron sâu, bộ mã hóa ảnh-văn bản y khoa dùng làm xác minh ngoài hoặc zero-shot, và các hướng kết hợp học bán giám sát với thông tin bất định. Mục tiêu của chương là làm rõ nền tảng phương pháp, điểm mạnh và hạn chế của từng hướng, từ đó xác định khoảng trống nghiên cứu mà Chương~\ref{Chapter3} sẽ giải quyết.
 
-Chuỗi lập luận của đề tài có thể nhìn theo bốn khối:
+Nội dung chương được tổ chức theo các nhóm công trình sau:
 \begin{enumerate}
-    \item \textbf{Mô hình phân lớp mạnh:} ResNet, EfficientNet và các biến thể CNN/Transformer cung cấp năng lực biểu diễn cho ảnh X-quang.
-    \item \textbf{Học bán giám sát / sinh pseudo-label:} FixMatch, FreeMatch, SoftMatch và các phương pháp liên quan tận dụng $D_U$ khi nhãn hạn chế.
-    \item \textbf{Quality control cho pseudo-label:} đây là mắt xích then chốt. Nhiều phương pháp SSL chỉ kiểm soát bằng độ tự tin Softmax; khoảng trống nghiên cứu nằm ở việc bổ sung Uncertainty AI để lọc hoặc gán trọng số nhãn giả.
-    \item \textbf{Đầu ra tin cậy:} ngoài nhãn dự đoán, hệ thống cần báo độ bất định và có thể từ chối (reject) mẫu quá bất định hoặc ngoài phân phối, thay vì ép buộc vào một trong $C$ lớp đã biết.
+    \item Kiến trúc phân lớp ảnh y khoa / X-quang (CNN, Transformer).
+    \item Học bán giám sát không dùng Uncertainty AI (pseudo-labeling, consistency, FixMatch và biến thể).
+    \item Ước lượng độ bất định trong học sâu (confidence, MC Dropout, ensembles).
+    \item Học bán giám sát có dùng Uncertainty AI để kiểm soát pseudo-label.
+    \item Bộ mã hóa ảnh-văn bản y khoa (SigLIP / MedSigLIP) cho zero-shot hoặc xác minh ngoài.
 \end{enumerate}
-
-Hai trục khảo sát chính của chương là: (i)~SSL \emph{không} dùng Uncertainty AI, và (ii)~SSL \emph{có} dùng Uncertainty AI. Bảng tổng hợp theo tiêu chí sinh nhãn giả, quality control và việc dùng Uncertainty AI được trình bày trước khi rút khoảng trống nghiên cứu.
+Phần cuối chương tổng hợp khoảng trống nghiên cứu và nêu định hướng chuyển sang Chương~\ref{Chapter3}.
 
 \section{Phân lớp ảnh y khoa và ảnh X-quang bằng học sâu}
 \subsection{Kiến trúc học sâu cho phân lớp ảnh y khoa}
@@ -113,7 +113,7 @@ FreeMatch~\cite{2023-FreeMatch} & STL-10, $4$ nhãn/lớp & Giảm lỗi $13{,}5
 \end{tabular}
 \end{table}
 
-Nhìn theo tiến trình ở Bảng~\ref{tab:ssl-methods} và~\ref{tab:ssl-perf}, SSL hiện đại đã chuyển từ consistency thuần túy sang kiểm soát pseudo-label ngày càng tinh vi. Dù vậy, trục điều khiển chính vẫn là confidence hoặc các biến thể ngưỡng/trọng số suy ra từ confidence. Khi mô hình hiệu chỉnh kém, nhóm dự đoán ``tự tin nhưng sai'' vẫn có thể lọt vào mất mát không giám sát và khuếch đại confirmation bias.
+Nhìn theo tiến trình ở Bảng~\ref{tab:ssl-methods} và~\ref{tab:ssl-perf}, SSL hiện đại đã chuyển từ consistency thuần túy sang kiểm soát pseudo-label ngày càng tinh vi. Dù vậy, trục điều khiển chính vẫn là confidence hoặc các biến thể ngưỡng/trọng số suy ra từ confidence, thường trên một view tăng cường yếu. Khi mô hình hiệu chỉnh kém, nhóm dự đoán ``tự tin nhưng sai'' vẫn có thể lọt vào mất mát không giám sát và khuếch đại confirmation bias.
 
 \subsection{SSL trong phân lớp ảnh y khoa}
 Khảo sát của Solatidehkordi và Zualkernan~\cite{2022-SurveySSLMedical} cho thấy SSL ngày càng được áp dụng cho phân lớp ảnh y khoa nhằm giảm phụ thuộc vào nhãn chuyên gia. Trên ảnh X-quang ngực, các biến thể Mean Teacher kết hợp tự giám sát đã được dùng để cải thiện phân lớp khi nhãn khan hiếm~\cite{2021-SSLMeanTeacherCXR}.
@@ -201,7 +201,7 @@ Trong phân đoạn ảnh y khoa bán giám sát, nhiều công trình dùng unc
 \hline
 \textbf{Công trình} & \textbf{Năm} & \textbf{Bài toán} & \textbf{Cách dùng uncertainty} & \textbf{Đóng góp} & \textbf{Hạn chế / khoảng trống} \\
 \hline
-UPS~\cite{2021-UPS} & 2021 & Phân lớp tổng quát & Chọn pseudo-label theo uncertainty; hỗ trợ nhãn âm & Cải thiện PL khi calibration kém & Chưa gắn miền X-quang xương \\
+UPS~\cite{2021-UPS} & 2021 & Phân lớp tổng quát & Chọn pseudo-label theo uncertainty; hỗ trợ nhãn âm & Cải thiện PL khi calibration kém & Chưa gắn miền X-quang xương; chưa có xác minh VLM ngoài \\
 \hline
 UDTS~\cite{2024-UDTS} & 2024 & SSL mất cân bằng & Ngưỡng uncertainty động theo lớp/giai đoạn & Tốt trên long-tailed và TissueMNIST & Chưa phải bone X-ray classification \\
 \hline
@@ -214,19 +214,49 @@ Overconfident SSL~\cite{2026-Overconfident} & 2026 & Phân đoạn 3D y khoa & P
 \end{tabular}
 \end{table}
 
-Xu hướng chung ở Bảng~\ref{tab:ssl-uncertainty} là chuyển từ giả định ``confidence cao đồng nghĩa nhãn giả đúng'' sang giả định ``chỉ những dự đoán vừa đủ tin cậy vừa ít bất định mới nên đóng góp mạnh vào học''. Đây cũng là giả định then chốt mà đề tài kế thừa và cụ thể hóa cho phân lớp ảnh X-quang xương.
+Xu hướng chung ở Bảng~\ref{tab:ssl-uncertainty} là chuyển từ giả định ``confidence cao đồng nghĩa nhãn giả đúng'' sang giả định ``chỉ những dự đoán vừa đủ tin cậy vừa ít bất định mới nên đóng góp mạnh vào học''. Dù vậy, hầu hết công trình vẫn dựa trên tín hiệu nội tại của chính mô hình học sinh và chưa kết hợp tường minh với bộ xác minh ảnh-văn bản độc lập trên bài toán phân lớp X-quang xương.
 
-\subsection{Tổng hợp theo sinh nhãn giả, quality control và Uncertainty AI}
-Để đối chiếu trực tiếp hai trục khảo sát (SSL không/có Uncertainty AI), Bảng~\ref{tab:pl-qc-ua} so sánh các phương pháp tiêu biểu theo ba tiêu chí mà đề tài quan tâm: cách sinh nhãn giả, cơ chế quality control, và việc có dùng Uncertainty AI hay không.
+\section{Bộ mã hóa ảnh-văn bản y khoa và MedSigLIP}
+\subsection{Từ tương phản ảnh-văn bản đến SigLIP / MedSigLIP}
+Các mô hình ảnh-văn bản học biểu diễn chung giữa ảnh và mô tả văn bản, cho phép zero-shot classification bằng cách so khớp ảnh với prompt lớp. SigLIP~\cite{2023-SigLIP} dùng mất mát sigmoid pairwise thay cho softmax tương phản cổ điển, phù hợp khi không gian nhãn lớn. MedSigLIP~\cite{2025-MedSigLIP} là bộ mã hóa ảnh-văn bản được điều chỉnh cho miền y khoa (dựa trên SigLIP-400M), hỗ trợ zero-shot và học hiệu quả dữ liệu trên nhiều loại ảnh y tế.
+
+Hai cách dùng phổ biến của MedSigLIP (và các bộ ảnh-văn bản tương tự) là:
+\begin{itemize}
+    \item \textbf{Zero-shot classification:} dự đoán lớp bằng điểm tương đồng ảnh-prompt mà không tinh chỉnh trên tập nhãn đích.
+    \item \textbf{Bộ mã hóa / xác minh ngoài:} giữ trọng số đóng băng và dùng điểm similarity (hoặc nhãn zero-shot) như tín hiệu độc lập với bộ phân lớp CNN đang học.
+\end{itemize}
+So với SSL dựa CNN, zero-shot MedSigLIP không tận dụng vòng lặp pseudo-label trên $D_U$ theo taxonomy đích; ngược lại, SSL CNN thường thiếu tín hiệu ảnh-văn bản độc lập khi kiểm soát nhãn giả.
 
 \begin{table}[H]
 \centering
-\caption{So sánh phương pháp theo cách sinh nhãn giả, quality control và việc dùng Uncertainty AI}
+\caption{So sánh zero-shot MedSigLIP với phân lớp CNN bán giám sát}
+\label{tab:medsiglip-role}
+\footnotesize
+\begin{tabular}{|L{3.0cm}|L{4.0cm}|L{5.0cm}|}
+\hline
+\textbf{Cấu hình} & \textbf{Thành phần học} & \textbf{Cách ra quyết định} \\
+\hline
+Zero-shot MedSigLIP & Không tinh chỉnh trên $D_L$ đích & $\arg\max_c$ similarity ảnh-prompt \\
+\hline
+CNN SSL (FixMatch-style) & Encoder + đầu phân lớp trên $D_L\cup D_U$ & Softmax $C$ lớp; QC thường theo confidence hoặc uncertainty \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Giới hạn khi chỉ dùng một nguồn tín hiệu tin cậy}
+Uncertainty AI phản ánh độ chắc của chính học sinh. Khi confirmation bias đã hình thành, học sinh có thể vừa tự tin vừa ít bất định trên nhãn sai. Bộ mã hóa ảnh-văn bản đóng băng cung cấp tín hiệu ngoài, độc lập với gradient của học sinh, nhưng nếu chỉ dùng zero-shot thì không khai thác được $D_U$ trong vòng lặp SSL. Việc kết hợp hai nguồn tín hiệu (uncertainty nội tại và xác minh ảnh-văn bản) vẫn ít được khảo sát có hệ thống trên phân lớp X-quang xương với nhãn hạn chế.
+
+\section{Tổng hợp theo sinh nhãn giả và quality control}
+Để đối chiếu trực tiếp các trục khảo sát, Bảng~\ref{tab:pl-qc-ua} so sánh các phương pháp tiêu biểu theo cách sinh nhãn giả, quality control và việc dùng Uncertainty AI.
+
+\begin{table}[H]
+\centering
+\caption{So sánh phương pháp theo sinh nhãn giả, quality control và Uncertainty AI}
 \label{tab:pl-qc-ua}
 \footnotesize
-\begin{tabular}{|C{1.7cm}|L{2.6cm}|L{2.8cm}|C{1.6cm}|L{2.6cm}|}
+\begin{tabular}{|C{1.7cm}|L{2.8cm}|L{3.0cm}|C{1.4cm}|L{3.0cm}|}
 \hline
-\textbf{Phương pháp} & \textbf{Sinh nhãn giả} & \textbf{Quality control} & \textbf{Uncertainty AI?} & \textbf{Hạn chế chính} \\
+\textbf{Phương pháp} & \textbf{Sinh nhãn giả} & \textbf{Quality control} & \textbf{UA?} & \textbf{Hạn chế chính} \\
 \hline
 FixMatch~\cite{2020-FixMatch} & PL cứng từ tăng cường yếu & Ngưỡng confidence cố định $\tau$ & Không & Tự tin cao chưa đồng nghĩa đáng tin \\
 \hline
@@ -234,40 +264,42 @@ FreeMatch~\cite{2023-FreeMatch} & PL với ngưỡng tự thích nghi & SAT / fa
 \hline
 SoftMatch~\cite{2023-SoftMatch} & PL có trọng số mềm & Trọng số theo confidence & Không & Chưa dùng epistemic uncertainty \\
 \hline
-UPS~\cite{2021-UPS} & PL dương/âm có kiểm soát & Lọc theo uncertainty & Có & Chưa gắn miền X-quang xương \\
+UPS~\cite{2021-UPS} & PL dương/âm có kiểm soát & Lọc theo uncertainty & Có & Chưa gắn bone X-ray; không có VLM verify \\
 \hline
 UDTS~\cite{2024-UDTS} & PL với ngưỡng động & Uncertainty theo lớp/giai đoạn & Có & Không phải phân lớp bone X-ray \\
 \hline
-UA-SSL y khoa (phân đoạn)~\cite{2025-UncertaintyCrossTraining,2025-DualNetwork} & PL/cross-training có hướng dẫn & Lọc hoặc giảm trọng số theo $u(x)$ & Có & Chủ yếu phân đoạn, cần thiết kế lại cho phân lớp \\
+UA-SSL y khoa (phân đoạn)~\cite{2025-UncertaintyCrossTraining,2025-DualNetwork} & PL/cross-training có hướng dẫn & Lọc hoặc giảm trọng số theo $u(x)$ & Có & Chủ yếu phân đoạn \\
+\hline
+Zero-shot MedSigLIP~\cite{2025-MedSigLIP} & Không sinh PL cho SSL & Similarity ảnh-prompt & Không & Không tận dụng $D_U$ bằng SSL học sinh \\
 \hline
 \end{tabular}
 \end{table}
 
-Bảng~\ref{tab:pl-qc-ua} cho thấy quality control là điểm phân nhánh rõ: nhóm FixMatch/FreeMatch/SoftMatch kiểm soát $D_U$ bằng confidence, trong khi UPS, UDTS và các biến thể y khoa bổ sung Uncertainty AI. Khoảng trống còn lại là đưa quality control bằng uncertainty vào phân lớp ảnh X-quang xương với nhãn hạn chế, đồng thời tận dụng tín hiệu bất định ở đầu ra suy luận.
+Bảng~\ref{tab:pl-qc-ua} cho thấy quality control là điểm phân nhánh rõ: nhóm FixMatch/FreeMatch/SoftMatch kiểm soát $D_U$ bằng confidence; UPS, UDTS và biến thể y khoa bổ sung Uncertainty AI; MedSigLIP mạnh ở zero-shot nhưng đứng ngoài vòng lặp SSL pseudo-label. Các hạn chế này được tổng hợp thành khoảng trống ở mục tiếp theo.
 
 \section{Khoảng trống nghiên cứu và định hướng đề xuất}
-Từ các bảng so sánh và phân tích trên, khoảng trống có thể được nhìn theo các tiêu chí bám sát mục tiêu khóa luận.
+Từ các bảng so sánh và phân tích trên, khoảng trống có thể được nhìn theo các tiêu chí sau theo nhu cầu của đề tài.
 
 \begin{table}[H]
 \centering
-\caption{Tổng hợp khoảng trống nghiên cứu theo tiêu chí của đề tài}
+\caption{Tổng hợp khoảng trống nghiên cứu}
 \label{tab:research-gap}
 \footnotesize
-\begin{tabular}{|L{2.6cm}|L{3.2cm}|L{3.2cm}|L{3.2cm}|}
+\begin{tabular}{|L{2.4cm}|L{2.8cm}|L{2.8cm}|L{3.2cm}|}
 \hline
-\textbf{Tiêu chí} & \textbf{SSL dựa confidence} & \textbf{Uncertainty-aware SSL tổng quát} & \textbf{Nhu cầu đề tài} \\
+\textbf{Tiêu chí} & \textbf{SSL dựa confidence} & \textbf{UA-SSL / zero-shot VLM} & \textbf{Nhu cầu đề tài} \\
 \hline
-Miền dữ liệu & Mạnh trên CIFAR/ImageNet; có ứng dụng y khoa rải rác & Chủ yếu phân lớp tổng quát hoặc phân đoạn y khoa & Phân lớp ảnh X-quang xương, nhãn hạn chế \\
+Miền dữ liệu & Mạnh trên CIFAR/ImageNet; SSL y khoa rải rác & UA: phân lớp tổng quát hoặc phân đoạn; MedSigLIP: đa miền y khoa & Phân lớp ảnh X-quang xương, few-shot \\
 \hline
-Kiểm soát pseudo-label & Ngưỡng/trọng số theo confidence & Lọc hoặc trọng số theo uncertainty & Kết hợp confidence và uncertainty trong một khung SSL \\
+Sinh nhãn giả & Thường một view yếu & Ít khi hợp nhất đa view stochastic tường minh & $N_k\!\to\!\mathrm{id}_k$ rồi Fusion trước QC \\
 \hline
-Đánh giá độ tin cậy & Thường dừng ở Accuracy/F1 & Có phân tích calibration hoặc chất lượng PL & Đánh giá đồng thời hiệu năng phân lớp và hành vi tin cậy của PL \\
+Kiểm soát PL & Ngưỡng/trọng số theo confidence & UA lọc theo $u(x)$; VLM zero-shot đứng riêng & Dual gate: Uncertainty AI + MedSigLIP đóng băng \\
 \hline
-Mẫu OOD / ngoài $C$ lớp & Ép dự đoán vào một trong $C$ lớp & Ít khi có reject tường minh ở phân lớp xương & Suy luận có reject khi $u(x)$ cao (quyết định thứ $C{+}1$) \\
+Đánh giá tin cậy & Thường dừng ở Accuracy/F1 & Có calibration hoặc zero-shot riêng & Hiệu năng phân lớp + chất lượng PL + U-score + reject/OOD \\
 \hline
-Chi phí triển khai & Thấp đến trung bình & MC Dropout chấp nhận được; ensemble đắt & Ưu tiên ước lượng bất định gắn được vào vòng lặp học \\
+Mẫu OOD / ngoài $C$ lớp & Ép vào một trong $C$ lớp & Ít reject tường minh ở phân lớp xương & Class-ID + U-score; reject khi $u(x)$ cao \\
 \hline
-Trustworthy AI & Ít được đặt thành mục tiêu tường minh & Đã xuất hiện nhưng chưa đồng bộ cho bone X-ray & Xây dựng SSL tin cậy cho hỗ trợ đọc phim xương \\
+Vai trò Med-VLM & Không dùng & Thường là mô hình chính zero-shot & Chỉ frozen verifier + baseline; học sinh là CNN \\
 \hline
 \end{tabular}
 \end{table}
@@ -275,10 +307,10 @@ Trustworthy AI & Ít được đặt thành mục tiêu tường minh & Đã xu�
 Từ Bảng~\ref{tab:pl-qc-ua} và~\ref{tab:research-gap}, có thể rút ra các nhận định chính:
 
 \begin{enumerate}
-    \item Các phương pháp SSL hiện đại (FixMatch, FreeMatch, SoftMatch) đã chứng minh hiệu quả khai thác dữ liệu chưa gán nhãn, nhưng phần lớn vẫn phụ thuộc mạnh vào độ tự tin hoặc các biến thể ngưỡng dựa trên confidence cho quality control.
-    \item Ước lượng bất định cung cấp tín hiệu bổ sung hữu ích để đánh giá độ tin cậy dự đoán; trong đó các kỹ thuật chi phí chấp nhận được (như MC Dropout) phù hợp hơn deep ensembles khi cần gắn vào vòng lặp SSL dài.
-    \item Các khung uncertainty-aware pseudo-labeling đã cho kết quả tích cực trên benchmark tổng quát và một số bài toán y khoa, song việc áp dụng có hệ thống cho \emph{phân lớp ảnh X-quang xương} trong chế độ nhãn hạn chế, kèm đánh giá cả hiệu năng phân lớp lẫn hành vi tin cậy của pseudo-label, vẫn còn hạn chế.
-    \item Với bài toán đóng $C$ lớp (thường quanh mười lớp trên các taxonomy X-quang xương), mẫu ngoài phân phối hoặc quá bất định vẫn bị ép vào một nhãn đã biết nếu không có cơ chế reject ở suy luận.
+    \item Các phương pháp SSL hiện đại (FixMatch, FreeMatch, SoftMatch) đã chứng minh hiệu quả khai thác dữ liệu chưa gán nhãn, nhưng phần lớn vẫn phụ thuộc mạnh vào độ tự tin trên một view và chưa có xác minh ngoài bằng bộ mã hóa ảnh-văn bản.
+    \item Ước lượng bất định (Gate A) cung cấp tín hiệu bổ sung hữu ích; MC Dropout phù hợp hơn deep ensembles khi cần gắn vào vòng lặp SSL dài. Riêng Gate A vẫn có thể bị confirmation bias khi học sinh đã tự tin sai.
+    \item MedSigLIP (Gate B / zero-shot) cung cấp tín hiệu ảnh-văn bản độc lập, song nếu chỉ dùng zero-shot thì không tận dụng được vòng lặp SSL trên $D_U$ với Image Encoder CNN được huấn luyện cho taxonomy đích.
+    \item Việc áp dụng có hệ thống \emph{multi-view Fusion + dual gate} cho phân lớp ảnh X-quang xương trong chế độ few-shot, kèm Class-ID, U-score và reject, vẫn còn hạn chế trong các công trình đã khảo sát.
 \end{enumerate}
 
-Khoảng trống này dẫn trực tiếp đến định hướng của khóa luận: xây dựng mô hình phân lớp bán giám sát tin cậy trên ảnh X-quang xương, lấy một khung SSL hiện đại làm nền, tích hợp ước lượng bất định để quality control pseudo-label, và bổ sung quy tắc reject khi độ bất định cao ở giai đoạn suy luận. Việc lựa chọn cụ thể backbone, khung SSL và kỹ thuật ước lượng bất định được trình bày chi tiết ở Chương~\ref{Chapter3}.
+Khoảng trống này dẫn trực tiếp đến định hướng của khóa luận: xây dựng Image Encoder CNN bán giám sát trên khung FixMatch, sinh pseudo-label đa view rồi Fusion, quality control bằng dual gate (Uncertainty AI + MedSigLIP đóng băng), và suy luận Class-ID kèm U-score có reject. Chi tiết lựa chọn backbone, quy tắc Fusion, công thức dual gate và thuật toán huấn luyện được trình bày ở Chương~\ref{Chapter3}.
