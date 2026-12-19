@@ -4,8 +4,8 @@
 
 | File                                                         | Title                                                                                  | Year      | Open URL                                   | Local   |
 | ------------------------------------------------------------ | -------------------------------------------------------------------------------------- | --------- | ------------------------------------------ | ------- |
-| `[2021] Survey Deep Semi-Supervised Learning.pdf`            | A Survey on Deep Semi-supervised Learning                                              | 2021/2023 | https://arxiv.org/abs/2103.00550           | Survey/ |
-| `[2022] A Survey of Uncertainty in Deep Neural Networks.pdf` | A Survey of Uncertainty in Deep Neural Networks                                        | 2022/2023 | https://arxiv.org/abs/2107.03342           | Survey/ |
+| `[2023] Survey Deep Semi-Supervised Learning.pdf`            | A Survey on Deep Semi-supervised Learning                                              | 2023 | https://arxiv.org/abs/2103.00550           | Survey/ |
+| `[2023] A Survey of Uncertainty in Deep Neural Networks.pdf` | A Survey of Uncertainty in Deep Neural Networks                                        | 2023 | https://arxiv.org/abs/2107.03342           | Survey/ |
 | `[2022] Survey SSL Medical Image Classification.pdf`         | Survey on Recent Trends in Medical Image Classification Using Semi-Supervised Learning | 2022      | https://www.mdpi.com/2076-3417/12/23/12094 | Survey/ |
 
 ## Methods
@@ -14,7 +14,7 @@
 
 | File                          | Title                                        | Year | Open URL                         | Local    |
 | ----------------------------- | -------------------------------------------- | ---- | -------------------------------- | -------- |
-| `[2015] ResNet.pdf`           | Deep Residual Learning for Image Recognition | 2016 | https://arxiv.org/abs/1512.03385 | Methods/ |
+| `[2016] ResNet.pdf`           | Deep Residual Learning for Image Recognition | 2016 | https://arxiv.org/abs/1512.03385 | Methods/ |
 | `[2017] DenseNet.pdf`         | Densely Connected Convolutional Networks     | 2017 | https://arxiv.org/abs/1608.06993 | Methods/ |
 | `[2017] CheXNet.pdf`          | CheXNet                                      | 2017 | https://arxiv.org/abs/1711.05225 | Methods/ |
 | `[2019] EfficientNet.pdf`     | EfficientNet                                 | 2019 | https://arxiv.org/abs/1905.11946 | Methods/ |
@@ -58,5 +58,5 @@
 
 | File                                   | Title                                       | Year | Open URL                                           | Local     |
 | -------------------------------------- | ------------------------------------------- | ---- | -------------------------------------------------- | --------- |
-| `[2024] BTXRD Scientific Data.pdf`     | Bone Tumor X-ray Radiograph Dataset (BTXRD) | 2025 | https://www.nature.com/articles/s41597-024-04311-y | Datasets/ |
+| `[2025] BTXRD Scientific Data.pdf`     | Bone Tumor X-ray Radiograph Dataset (BTXRD) | 2025 | https://www.nature.com/articles/s41597-024-04311-y | Datasets/ |
 | `[2023] FracAtlas Scientific Data.pdf` | FracAtlas                                   | 2023 | https://www.nature.com/articles/s41597-023-02432-4 | Datasets/ |
