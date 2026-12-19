@@ -1,12 +1,19 @@
 %% Bibliography for undergraduate thesis:
-%% Trustworthy semi-supervised bone X-ray classification with uncertainty-aware AI
+%% Trustworthy semi-supervised bone X-ray classification
+%% with multi-view Fusion and dual gate (Uncertainty AI + MedSigLIP)
+
+%% ---------------------------------------------------------------------------
+%% Backbones / medical image classification
+%% ---------------------------------------------------------------------------
 
 @inproceedings{2015-ResNet,
   author    = {Kaiming He and Xiangyu Zhang and Shaoqing Ren and Jian Sun},
   title     = {Deep Residual Learning for Image Recognition},
   booktitle = {Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition (CVPR)},
   year      = {2016},
-  pages     = {770--778}
+  pages     = {770--778},
+  doi       = {10.1109/CVPR.2016.90},
+  note      = {Cite key uses 2015 preprint year; CVPR camera-ready 2016}
 }
 
 @inproceedings{2017-DenseNet,
@@ -14,14 +21,19 @@
   title     = {Densely Connected Convolutional Networks},
   booktitle = {Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition (CVPR)},
   year      = {2017},
-  pages     = {4700--4708}
+  pages     = {4700--4708},
+  doi       = {10.1109/CVPR.2017.243}
 }
 
-@inproceedings{2017-CheXNet,
-  author    = {Pranav Rajpurkar and Jeremy Irvin and Kaylie Zhu and others},
-  title     = {{CheXNet}: Radiologist-Level Pneumonia Detection on Chest X-Rays with Deep Learning},
-  booktitle = {arXiv preprint arXiv:1711.05225},
-  year      = {2017}
+@article{2017-CheXNet,
+  author  = {Pranav Rajpurkar and Jeremy Irvin and Kaylie Zhu and Brandon Yang and Hershel Mehta and Tony Duan and Daisy Ding and Aarti Bagul and Curtis Langlotz and Katie Shpanskaya and Matthew P. Lungren and Andrew Y. Ng},
+  title   = {{CheXNet}: Radiologist-Level Pneumonia Detection on Chest X-Rays with Deep Learning},
+  journal = {arXiv preprint arXiv:1711.05225},
+  year    = {2017},
+  eprint  = {1711.05225},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CV},
+  url     = {https://arxiv.org/abs/1711.05225}
 }
 
 @inproceedings{2019-EfficientNet,
@@ -29,80 +41,146 @@
   title     = {{EfficientNet}: Rethinking Model Scaling for Convolutional Neural Networks},
   booktitle = {Proceedings of the International Conference on Machine Learning (ICML)},
   year      = {2019},
-  pages     = {6105--6114}
+  pages     = {6105--6114},
+  url       = {https://arxiv.org/abs/1905.11946}
 }
 
 @inproceedings{2021-ViT,
-  author    = {Alexey Dosovitskiy and Lucas Beyer and Alexander Kolesnikov and others},
+  author    = {Alexey Dosovitskiy and Lucas Beyer and Alexander Kolesnikov and Dirk Weissenborn and Xiaohua Zhai and Thomas Unterthiner and Mostafa Dehghani and Matthias Minderer and Georg Heigold and Sylvain Gelly and Jakob Uszkoreit and Neil Houlsby},
   title     = {An Image is Worth {$16\times16$} Words: Transformers for Image Recognition at Scale},
   booktitle = {International Conference on Learning Representations (ICLR)},
-  year      = {2021}
+  year      = {2021},
+  url       = {https://arxiv.org/abs/2010.11929}
 }
 
 @inproceedings{2021-Swin,
-  author    = {Ze Liu and Yutong Lin and Yue Cao and others},
+  author    = {Ze Liu and Yutong Lin and Yue Cao and Han Hu and Yixuan Wei and Zheng Zhang and Stephen Lin and Baining Guo},
   title     = {Swin Transformer: Hierarchical Vision Transformer using Shifted Windows},
   booktitle = {Proceedings of the IEEE/CVF International Conference on Computer Vision (ICCV)},
   year      = {2021},
-  pages     = {10012--10022}
+  pages     = {10012--10022},
+  doi       = {10.1109/ICCV48922.2021.00986}
+}
+
+%% ---------------------------------------------------------------------------
+%% Semi-supervised learning methods
+%% ---------------------------------------------------------------------------
+
+@inproceedings{2013-PseudoLabel,
+  author    = {Dong-Hyun Lee},
+  title     = {Pseudo-Label: The Simple and Efficient Semi-Supervised Learning Method for Deep Neural Networks},
+  booktitle = {Workshop on Challenges in Representation Learning, ICML},
+  year      = {2013}
 }
 
 @inproceedings{2017-MeanTeacher,
   author    = {Antti Tarvainen and Harri Valpola},
   title     = {Mean Teachers are Better Role Models: Weight-Averaged Consistency Targets Improve Semi-Supervised Deep Learning Results},
   booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
-  year      = {2017}
+  year      = {2017},
+  eprint    = {1703.01780},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.LG},
+  url       = {https://arxiv.org/abs/1703.01780}
 }
 
 @inproceedings{2019-MixMatch,
   author    = {David Berthelot and Nicholas Carlini and Ian Goodfellow and Nicolas Papernot and Avital Oliver and Colin Raffel},
   title     = {MixMatch: A Holistic Approach to Semi-Supervised Learning},
   booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
-  year      = {2019}
+  year      = {2019},
+  eprint    = {1905.02249},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.LG},
+  url       = {https://arxiv.org/abs/1905.02249}
 }
 
 @inproceedings{2020-FixMatch,
-  author    = {Kihyuk Sohn and David Berthelot and Chun-Liang Li and others},
+  author    = {Kihyuk Sohn and David Berthelot and Chun-Liang Li and Zizhao Zhang and Nicholas Carlini and Ekin D. Cubuk and Alex Kurakin and Han Zhang and Colin Raffel},
   title     = {FixMatch: Simplifying Semi-Supervised Learning with Consistency and Confidence},
   booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
-  year      = {2020}
+  year      = {2020},
+  eprint    = {2001.07685},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.LG},
+  url       = {https://arxiv.org/abs/2001.07685}
 }
 
 @inproceedings{2021-FlexMatch,
-  author    = {Bowen Zhang and Yidong Wang and Wenxin Hou and others},
+  author    = {Bowen Zhang and Yidong Wang and Wenxin Hou and Hao Wu and Jindong Wang and Manabu Okumura and Takahiro Shinozaki},
   title     = {FlexMatch: Boosting Semi-Supervised Learning with Curriculum Pseudo Labeling},
   booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
-  year      = {2021}
+  year      = {2021},
+  eprint    = {2110.08263},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CV},
+  url       = {https://arxiv.org/abs/2110.08263}
 }
 
 @inproceedings{2023-FreeMatch,
-  author    = {Yidong Wang and Hao Chen and Qiang Heng and others},
+  author    = {Yidong Wang and Hao Chen and Qiang Heng and Wenxin Hou and Yue Fan and Zhen Wu and Jindong Wang and Marios Savvides and Takahiro Shinozaki and Bhiksha Raj and Bernt Schiele and Xing Xie},
   title     = {FreeMatch: Self-adaptive Thresholding for Semi-Supervised Learning},
   booktitle = {International Conference on Learning Representations (ICLR)},
-  year      = {2023}
+  year      = {2023},
+  eprint    = {2205.07246},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.LG},
+  url       = {https://arxiv.org/abs/2205.07246}
 }
 
 @inproceedings{2023-SoftMatch,
-  author    = {Hao Chen and Ran Tao and Yue Fan and others},
-  title     = {SoftMatch: Addressing the Quantity-Quality Tradeoff in Semi-Supervised Learning},
+  author    = {Hao Chen and Ran Tao and Yue Fan and Yidong Wang and Jindong Wang and Bernt Schiele and Xing Xie and Bhiksha Raj and Marios Savvides},
+  title     = {SoftMatch: Addressing the Quantity-Quality Trade-off in Semi-Supervised Learning},
   booktitle = {International Conference on Learning Representations (ICLR)},
-  year      = {2023}
+  year      = {2023},
+  eprint    = {2301.10921},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.LG},
+  url       = {https://arxiv.org/abs/2301.10921}
 }
+
+%% ---------------------------------------------------------------------------
+%% Uncertainty estimation and calibration
+%% ---------------------------------------------------------------------------
 
 @inproceedings{2016-Dropout,
   author    = {Yarin Gal and Zoubin Ghahramani},
   title     = {Dropout as a Bayesian Approximation: Representing Model Uncertainty in Deep Learning},
   booktitle = {Proceedings of the 33rd International Conference on Machine Learning (ICML)},
   year      = {2016},
-  pages     = {1050--1059}
+  pages     = {1050--1059},
+  eprint    = {1506.02142},
+  archivePrefix = {arXiv},
+  primaryClass  = {stat.ML},
+  url       = {https://arxiv.org/abs/1506.02142}
 }
 
 @inproceedings{2017-DeepEnsembles,
   author    = {Balaji Lakshminarayanan and Alexander Pritzel and Charles Blundell},
   title     = {Simple and Scalable Predictive Uncertainty Estimation using Deep Ensembles},
   booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
-  year      = {2017}
+  year      = {2017},
+  eprint    = {1612.01474},
+  archivePrefix = {arXiv},
+  primaryClass  = {stat.ML},
+  url       = {https://arxiv.org/abs/1612.01474}
 }
+
+@inproceedings{2017-Calibration,
+  author    = {Chuan Guo and Geoff Pleiss and Yu Sun and Kilian Q. Weinberger},
+  title     = {On Calibration of Modern Neural Networks},
+  booktitle = {Proceedings of the International Conference on Machine Learning (ICML)},
+  year      = {2017},
+  pages     = {1321--1330},
+  eprint    = {1706.04599},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.LG},
+  url       = {https://arxiv.org/abs/1706.04599}
+}
+
+%% ---------------------------------------------------------------------------
+%% Surveys
+%% ---------------------------------------------------------------------------
 
 @article{2021-SurveyDeepSSL,
   author  = {Xiangli Yang and Zixing Song and Irwin King and Zenglin Xu},
@@ -112,17 +190,27 @@
   volume  = {35},
   number  = {9},
   pages   = {8934--8954},
-  note    = {arXiv:2103.00550}
+  doi     = {10.1109/TKDE.2022.3220219},
+  eprint  = {2103.00550},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.LG},
+  url     = {https://arxiv.org/abs/2103.00550},
+  note    = {Cite key uses 2021 arXiv year; journal version 2023}
 }
 
 @article{2022-SurveyUncertainty,
-  author  = {Jakob Gawlikowski and Cedrique Rovile Njieutcheu Tassi and Mohsin Ali and others},
+  author  = {Jakob Gawlikowski and Cedrique Rovile Njieutcheu Tassi and Mohsin Ali and Jongseok Lee and Matthias Humt and Jianxiang Feng and Anna Kruspe and Rudolph Triebel and Peter Jung and Ribana Roscher and Muhammad Shahzad and Wen Yang and Richard Bamler and Xiao Xiang Zhu},
   title   = {A Survey of Uncertainty in Deep Neural Networks},
   journal = {Artificial Intelligence Review},
   year    = {2023},
   volume  = {56},
   pages   = {1513--1589},
-  note    = {arXiv:2107.03342}
+  doi     = {10.1007/s10462-023-10562-9},
+  eprint  = {2107.03342},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.LG},
+  url     = {https://arxiv.org/abs/2107.03342},
+  note    = {Cite key uses 2022 arXiv/survey year; journal version 2023}
 }
 
 @article{2022-SurveySSLMedical,
@@ -132,74 +220,98 @@
   volume  = {12},
   number  = {23},
   pages   = {12094},
-  year    = {2022}
+  year    = {2022},
+  doi     = {10.3390/app122312094},
+  url     = {https://www.mdpi.com/2076-3417/12/23/12094}
 }
+
+%% ---------------------------------------------------------------------------
+%% Uncertainty-aware SSL and medical SSL
+%% ---------------------------------------------------------------------------
 
 @inproceedings{2021-UPS,
   author    = {Mamshad Nayeem Rizve and Kevin Duarte and Yogesh S. Rawat and Mubarak Shah},
   title     = {In Defense of Pseudo-Labeling: An Uncertainty-Aware Pseudo-label Selection Framework for Semi-Supervised Learning},
   booktitle = {International Conference on Learning Representations (ICLR)},
-  year      = {2021}
+  year      = {2021},
+  eprint    = {2101.06329},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CV},
+  url       = {https://arxiv.org/abs/2101.06329}
 }
 
 @inproceedings{2021-SSLMeanTeacherCXR,
-  author    = {Fernando Navarro and others},
+  author    = {Fengbei Liu and Yu Tian and Filipe R. Cordeiro and Vasileios Belagiannis and Ian Reid and Gustavo Carneiro},
   title     = {Self-supervised Mean Teacher for Semi-supervised Chest X-Ray Classification},
-  booktitle = {arXiv preprint arXiv:2103.03629},
-  year      = {2021}
+  booktitle = {International Workshop on Machine Learning in Medical Imaging (MLMI), MICCAI},
+  year      = {2021},
+  eprint    = {2103.03629},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CV},
+  url       = {https://arxiv.org/abs/2103.03629}
 }
 
 @article{2024-UDTS,
   author  = {Kuo Yang and Duo Li and Menghan Hu and Guangtao Zhai and Xiaokang Yang and Xiao-Ping Zhang},
   title   = {Uncertainty-aware Sampling for Long-tailed Semi-supervised Learning},
   journal = {arXiv preprint arXiv:2401.04435},
-  year    = {2024}
+  year    = {2024},
+  eprint  = {2401.04435},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.LG},
+  url     = {https://arxiv.org/abs/2401.04435}
 }
 
 @article{2025-UncertaintyCrossTraining,
-  author  = {Kaiwen Huang and Tao Zhou and Huazhu Fu and others},
+  author  = {Kaiwen Huang and Tao Zhou and Huazhu Fu and Yizhe Zhang and Yi Zhou and Xiao-Jun Wu},
   title   = {Uncertainty-aware Cross-training for Semi-supervised Medical Image Segmentation},
   journal = {IEEE Transactions on Image Processing},
   volume  = {34},
   pages   = {5543--5556},
-  year    = {2025}
+  year    = {2025},
+  eprint  = {2508.09014},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CV},
+  url     = {https://arxiv.org/abs/2508.09014},
+  note    = {Also known as UC-Seg}
 }
 
 @article{2025-DualNetwork,
-  author  = {Yue Lu and Yihang Wu and Ahmad Chaddad and others},
+  author  = {Yunyao Lu and Yihang Wu and Ahmad Chaddad and Tareef Daqqaq and Reem Kateb},
   title   = {Enhancing Dual Network Based Semi-Supervised Medical Image Segmentation with Uncertainty-Guided Pseudo-Labeling},
-  journal = {arXiv preprint arXiv:2509.13084},
-  year    = {2025}
+  journal = {Knowledge-Based Systems},
+  year    = {2025},
+  eprint  = {2509.13084},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CV},
+  doi     = {10.1016/j.knosys.2025.114454},
+  url     = {https://arxiv.org/abs/2509.13084}
 }
 
 @article{2026-Overconfident,
-  author  = {Zhang and others},
+  author  = {Jun Li and Ziwei Qin},
   title   = {Are We Overconfident in Models and Results for Semi-Supervised 3D Medical Image Segmentation?},
-  journal = {arXiv preprint},
-  year    = {2026}
+  journal = {arXiv preprint arXiv:2605.25561},
+  year    = {2026},
+  eprint  = {2605.25561},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CV},
+  url     = {https://arxiv.org/abs/2605.25561},
+  note    = {Accepted by ICML 2026}
 }
 
-@inproceedings{2017-Calibration,
-  author    = {Chuan Guo and Geoff Pleiss and Yu Sun and Kilian Q. Weinberger},
-  title     = {On Calibration of Modern Neural Networks},
-  booktitle = {Proceedings of the International Conference on Machine Learning (ICML)},
-  year      = {2017},
-  pages     = {1321--1330}
-}
-
-@inproceedings{2013-PseudoLabel,
-  author    = {Dong-Hyun Lee},
-  title     = {Pseudo-Label: The Simple and Efficient Semi-Supervised Learning Method for Deep Neural Networks},
-  booktitle = {Workshop on Challenges in Representation Learning, ICML},
-  year      = {2013}
-}
+%% ---------------------------------------------------------------------------
+%% Image-text encoders (SigLIP / MedSigLIP)
+%% ---------------------------------------------------------------------------
 
 @inproceedings{2023-SigLIP,
   author    = {Xiaohua Zhai and Basil Mustafa and Alexander Kolesnikov and Lucas Beyer},
   title     = {Sigmoid Loss for Language Image Pre-Training},
   booktitle = {Proceedings of the IEEE/CVF International Conference on Computer Vision (ICCV)},
   year      = {2023},
-  pages     = {11975--11986}
+  pages     = {11975--11986},
+  doi       = {10.1109/ICCV51070.2023.01102},
+  url       = {https://arxiv.org/abs/2303.15343}
 }
 
 @misc{2025-MedSigLIP,
@@ -211,6 +323,10 @@
   url          = {https://developers.google.com/health-ai-developer-foundations/medsiglip}
 }
 
+%% ---------------------------------------------------------------------------
+%% Datasets
+%% ---------------------------------------------------------------------------
+
 @article{2024-BTXRD,
   author  = {Shunhan Yao and Yuanxiang Huang and Xiaoyu Wang and Yiwen Zhang and Ian Costa Paixao and Zhikang Wang and Charla Lu Chai and Hongtao Wang and Dinggui Lu and Geoffrey I. Webb and Shanshan Li and Yuming Guo and Qingfeng Chen and Jiangning Song},
   title   = {A Radiograph Dataset for the Classification, Localization, and Segmentation of Primary Bone Tumors},
@@ -220,7 +336,8 @@
   number  = {1},
   pages   = {88},
   doi     = {10.1038/s41597-024-04311-y},
-  note    = {Bone Tumor X-ray Radiograph Dataset (BTXRD)}
+  url     = {https://www.nature.com/articles/s41597-024-04311-y},
+  note    = {Bone Tumor X-ray Radiograph Dataset (BTXRD); cite key uses 2024 data-release year}
 }
 
 @article{2023-FracAtlas,
@@ -230,5 +347,6 @@
   year    = {2023},
   volume  = {10},
   pages   = {521},
-  doi     = {10.1038/s41597-023-02432-4}
+  doi     = {10.1038/s41597-023-02432-4},
+  url     = {https://www.nature.com/articles/s41597-023-02432-4}
 }
