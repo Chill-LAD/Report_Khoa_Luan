@@ -162,7 +162,7 @@ Việc tách yếu/mạnh là then chốt: nếu sinh nhãn giả trên ảnh đ
 
 \section{Image Encoder và đầu phân lớp}
 \label{sec:backbone}
-Image Encoder mặc định của khóa luận là \textbf{ResNet-50}~\cite{2015-ResNet}, khởi tạo từ trọng số tiền huấn luyện ImageNet khi phù hợp với pipeline tiền xử lý. Lựa chọn này bám các kiến trúc CNN phổ biến trên ảnh X-quang trong khảo sát ở Chương~\ref{Chapter2}, cân bằng độ sâu, khả năng tối ưu và chi phí khi gắn MC Dropout vào vòng lặp SSL. Adaptive average pooling giúp ResNet-50 nhận ảnh ở kích thước không gian gốc mà vẫn sinh đặc trưng có chiều cố định cho đầu phân lớp. Cấu hình đối chứng / ablation dùng \textbf{EfficientNet-B0}~\cite{2019-EfficientNet} với cùng nguyên tắc. Các kiến trúc Transformer (ViT/Swin) được xem là hướng mở rộng ngoài phạm vi mặc định vì thường đòi hỏi patch hóa ở độ phân giải cố định hoặc dữ liệu lớn hơn trong chế độ nhãn hạn chế.
+Image Encoder mặc định của khóa luận là \textbf{ResNet-50}~\cite{2016-ResNet}, khởi tạo từ trọng số tiền huấn luyện ImageNet khi phù hợp với pipeline tiền xử lý. Lựa chọn này bám các kiến trúc CNN phổ biến trên ảnh X-quang trong khảo sát ở Chương~\ref{Chapter2}, cân bằng độ sâu, khả năng tối ưu và chi phí khi gắn MC Dropout vào vòng lặp SSL. Adaptive average pooling giúp ResNet-50 nhận ảnh ở kích thước không gian gốc mà vẫn sinh đặc trưng có chiều cố định cho đầu phân lớp. Cấu hình đối chứng / ablation dùng \textbf{EfficientNet-B0}~\cite{2019-EfficientNet} với cùng nguyên tắc. Các kiến trúc Transformer (ViT/Swin) được xem là hướng mở rộng ngoài phạm vi mặc định vì thường đòi hỏi patch hóa ở độ phân giải cố định hoặc dữ liệu lớn hơn trong chế độ nhãn hạn chế.
 
 Đặt $z = f_\theta^{\mathrm{enc}}(x)$ là đặc trưng Image Encoder và
 \begin{equation}

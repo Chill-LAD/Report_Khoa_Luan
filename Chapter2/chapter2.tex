@@ -16,7 +16,7 @@ Phần cuối chương tổng hợp khoảng trống nghiên cứu và nêu đ�
 
 \section{Phân lớp ảnh y khoa và ảnh X-quang bằng học sâu}
 \subsection{Kiến trúc học sâu cho phân lớp ảnh y khoa}
-Học sâu đã trở thành hướng tiếp cận chủ đạo trong phân lớp ảnh y khoa nhờ khả năng học biểu diễn từ dữ liệu thô. Các mạng tích chập sâu với kết nối tắt như ResNet~\cite{2015-ResNet} và DenseNet~\cite{2017-DenseNet} được sử dụng rộng rãi trên ảnh X-quang vì cân bằng tốt giữa độ sâu và khả năng tối ưu. CheXNet~\cite{2017-CheXNet} cho thấy DenseNet có thể đạt hiệu năng ngang bác sĩ trên một số tác vụ phát hiện bệnh lý phổi từ ảnh ngực. EfficientNet~\cite{2019-EfficientNet} tiếp tục cải thiện tỷ lệ hiệu năng trên chi phí tính toán bằng cách mở rộng đồng thời độ sâu, độ rộng và độ phân giải, phù hợp khi tài nguyên huấn luyện bị giới hạn.
+Học sâu đã trở thành hướng tiếp cận chủ đạo trong phân lớp ảnh y khoa nhờ khả năng học biểu diễn từ dữ liệu thô. Các mạng tích chập sâu với kết nối tắt như ResNet~\cite{2016-ResNet} và DenseNet~\cite{2017-DenseNet} được sử dụng rộng rãi trên ảnh X-quang vì cân bằng tốt giữa độ sâu và khả năng tối ưu. CheXNet~\cite{2017-CheXNet} cho thấy DenseNet có thể đạt hiệu năng ngang bác sĩ trên một số tác vụ phát hiện bệnh lý phổi từ ảnh ngực. EfficientNet~\cite{2019-EfficientNet} tiếp tục cải thiện tỷ lệ hiệu năng trên chi phí tính toán bằng cách mở rộng đồng thời độ sâu, độ rộng và độ phân giải, phù hợp khi tài nguyên huấn luyện bị giới hạn.
 
 Gần đây, Vision Transformer (ViT)~\cite{2021-ViT} và các biến thể phân cấp như Swin Transformer~\cite{2021-Swin} mang lại khả năng mô hình hóa phụ thuộc tầm xa trên ảnh. Trong miền y khoa, các kiến trúc lai CNN/Transformer cũng được khảo sát để kết hợp đặc trưng cục bộ của CNN với khả năng chú ý toàn cục của Transformer. Với bài toán ảnh X-quang xương, việc chọn mô hình nền cần cân nhắc kích thước tập nhãn, độ phân giải ảnh và chi phí suy luận trong các chế độ học với nhãn hạn chế.
 
@@ -29,7 +29,7 @@ Gần đây, Vision Transformer (ViT)~\cite{2021-ViT} và các biến thể phâ
 \hline
 \textbf{Phương pháp} & \textbf{Năm} & \textbf{Nguyên lý} & \textbf{Điểm mạnh} & \textbf{Hạn chế khi nhãn hạn chế} \\
 \hline
-ResNet~\cite{2015-ResNet} & 2016 & CNN với kết nối tắt & Dễ tối ưu, baseline vững & Dễ quá khớp nếu nhãn rất ít \\
+ResNet~\cite{2016-ResNet} & 2016 & CNN với kết nối tắt & Dễ tối ưu, baseline vững & Dễ quá khớp nếu nhãn rất ít \\
 \hline
 DenseNet / CheXNet~\cite{2017-DenseNet,2017-CheXNet} & 2017 & Kết nối dày đặc giữa các lớp & Tái sử dụng đặc trưng tốt trên X-quang & Chi phí bộ nhớ cao khi sâu \\
 \hline
@@ -51,7 +51,7 @@ Các hạn chế trên đặt ra nhu cầu về phương pháp học có thể k
 
 \section{Học bán giám sát không dùng Uncertainty AI}
 \subsection{Bài toán và giả định}
-Học bán giám sát (semi-supervised learning, SSL) giả định tồn tại một tập có nhãn nhỏ $D_L$ và một tập chưa gán nhãn lớn $D_U$. Mục tiêu là học bộ phân lớp tận dụng cả hai nguồn dữ liệu để đạt hiệu năng tốt hơn so với chỉ học trên $D_L$~\cite{2021-SurveyDeepSSL}. Nhóm công trình trong mục này kiểm soát pseudo-label chủ yếu bằng độ tự tin hoặc ngưỡng suy ra từ confidence, chưa dùng trực tiếp ước lượng bất định epistemic. Hai nhóm ý tưởng then chốt thường xuyên xuất hiện trong SSL sâu hiện đại là:
+Học bán giám sát (semi-supervised learning, SSL) giả định tồn tại một tập có nhãn nhỏ $D_L$ và một tập chưa gán nhãn lớn $D_U$. Mục tiêu là học bộ phân lớp tận dụng cả hai nguồn dữ liệu để đạt hiệu năng tốt hơn so với chỉ học trên $D_L$~\cite{2023-SurveyDeepSSL}. Nhóm công trình trong mục này kiểm soát pseudo-label chủ yếu bằng độ tự tin hoặc ngưỡng suy ra từ confidence, chưa dùng trực tiếp ước lượng bất định epistemic. Hai nhóm ý tưởng then chốt thường xuyên xuất hiện trong SSL sâu hiện đại là:
 \begin{itemize}
     \item \textbf{Pseudo-labeling:} dùng dự đoán đủ tin cậy trên mẫu chưa gán nhãn như nhãn giả để huấn luyện tiếp~\cite{2013-PseudoLabel}.
     \item \textbf{Consistency regularization:} yêu cầu đầu ra của mô hình ổn định với nhiễu hoặc tăng cường dữ liệu khác nhau của cùng một mẫu~\cite{2017-MeanTeacher}.
@@ -144,7 +144,7 @@ Bảng~\ref{tab:ssl-medical} nhấn mạnh rằng chuyển SSL từ CIFAR/ImageN
 
 \section{Ước lượng độ bất định trong học sâu}
 \subsection{Phân loại độ bất định}
-Trong học sâu, độ bất định thường được chia thành hai nhóm chính~\cite{2022-SurveyUncertainty}:
+Trong học sâu, độ bất định thường được chia thành hai nhóm chính~\cite{2023-SurveyUncertainty}:
 \begin{itemize}
     \item \textbf{Aleatoric uncertainty:} bất định do nhiễu vốn có của dữ liệu hoặc quan sát, khó giảm bằng cách thêm dữ liệu cùng phân phối.
     \item \textbf{Epistemic uncertainty:} bất định do thiếu tri thức của mô hình, có thể giảm khi có thêm dữ liệu hoặc cải thiện biểu diễn.
